@@ -1,11 +1,12 @@
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
 
 import { PetForm, type PetFormPhoto, type PetFormValues } from '@/components/pet-form';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { softDeletePet, updatePet } from '@/db/pets';
+import { Button } from '@/components/button';
 import { usePet } from '@/hooks/use-pets';
 import { deletePetPhoto, savePetPhoto } from '@/lib/photos';
 
@@ -85,9 +86,12 @@ export default function EditPetScreen() {
         <PetForm initial={pet} saving={saving} onSave={onSave} />
 
         <ThemedView style={styles.deleteSection}>
-          <Pressable style={[styles.deleteButton, { borderColor: '#d0342c' }]} onPress={confirmDelete}>
-            <ThemedText style={{ color: '#d0342c', fontWeight: '700' }}>Eliminar mascota</ThemedText>
-          </Pressable>
+          <Button
+            label="Eliminar mascota"
+            variant="danger"
+            onPress={confirmDelete}
+            disabled={saving}
+          />
         </ThemedView>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -106,12 +110,5 @@ const styles = StyleSheet.create({
   },
   deleteSection: {
     paddingHorizontal: 16,
-    gap: 6,
-  },
-  deleteButton: {
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: 'center',
   },
 });

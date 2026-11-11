@@ -2,10 +2,13 @@ import { isValid, parseISO } from 'date-fns';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, TextInput } from 'react-native';
+import { Pressable, StyleSheet, TextInput } from 'react-native';
 
+import { Button } from '@/components/button';
+import { Chip } from '@/components/chip';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { launchImageLibraryAsync } from 'expo-image-picker';
 import { SPECIES, SPECIES_LABELS, type Pet, type Sex, type Species } from '@/types';
@@ -211,61 +214,17 @@ export function PetForm({
       />
 
       {error && (
-        <ThemedText type="small" style={styles.error}>
+        <ThemedText type="small" style={{ color: colors.danger }}>
           {error}
         </ThemedText>
       )}
 
       {/* Acciones */}
       <ThemedView style={styles.buttonRow}>
-        <Pressable
-          style={[styles.button, styles.secondaryButton, { borderColor: colors.textSecondary }]}
-          onPress={() => router.back()}
-          disabled={saving}>
-          <ThemedText>Cancelar</ThemedText>
-        </Pressable>
-        <Pressable
-          style={[styles.button, styles.primaryButton, { backgroundColor: colors.text }]}
-          onPress={submit}
-          disabled={saving}>
-          {saving ? (
-            <ActivityIndicator color={colors.background} />
-          ) : (
-            <ThemedText style={[styles.primaryButtonText, { color: colors.background }]}>
-              Guardar
-            </ThemedText>
-          )}
-        </Pressable>
+        <Button label="Cancelar" variant="secondary" onPress={() => router.back()} disabled={saving} />
+        <Button label="Guardar" variant="primary" onPress={submit} busy={saving} />
       </ThemedView>
     </ThemedView>
-  );
-}
-
-function Chip({
-  label,
-  active,
-  onPress,
-}: {
-  label: string;
-  active: boolean;
-  onPress: () => void;
-}) {
-  const colors = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      style={[
-        styles.chip,
-        active
-          ? { backgroundColor: colors.text, borderColor: colors.text }
-          : { backgroundColor: 'transparent', borderColor: colors.textSecondary },
-      ]}>
-      <ThemedText
-        type="small"
-        style={active ? { color: colors.background } : { color: colors.textSecondary }}>
-        {label}
-      </ThemedText>
-    </Pressable>
   );
 }
 
@@ -299,7 +258,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   input: {
-    borderRadius: 10,
+    borderRadius: Radius.md,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 16,
@@ -313,34 +272,9 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 8,
   },
-  chip: {
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
   buttonRow: {
     flexDirection: 'row',
     gap: 12,
     marginTop: 16,
-  },
-  button: {
-    flex: 1,
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 48,
-  },
-  secondaryButton: {
-    borderWidth: 1,
-  },
-  primaryButton: {},
-  primaryButtonText: {
-    fontWeight: '700',
-  },
-  error: {
-    color: '#d0342c',
-    marginTop: 4,
   },
 });

@@ -25,7 +25,9 @@ export default function TodayScreen() {
         </ThemedText>
 
         <ThemedView type="backgroundElement" style={styles.card}>
-          <ThemedText type="title">{pets.length}</ThemedText>
+          <ThemedText type="title" themeColor="primary">
+            {pets.length}
+          </ThemedText>
           <ThemedText>
             {pets.length === 1 ? 'mascota en tu agenda' : 'mascotas en tu agenda'}
           </ThemedText>

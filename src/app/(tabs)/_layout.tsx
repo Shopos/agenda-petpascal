@@ -12,7 +12,7 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: colors.text,
+        tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarStyle: { backgroundColor: colors.background },
         headerStyle: { backgroundColor: colors.background },
@@ -33,7 +33,7 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size }) => <Ionicons name="paw" size={size} color={String(color)} />,
           headerRight: () => (
             <Pressable onPress={() => router.push('/mascota/nueva')} style={{ paddingHorizontal: 12 }}>
-              <Ionicons name="add-circle" size={28} color={colors.text} />
+              <Ionicons name="add-circle" size={28} color={colors.primary} />
             </Pressable>
           ),
         }}

@@ -10,8 +10,13 @@ export type ThemedTextProps = TextProps & {
 
 export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
   const theme = useTheme();
+  // Los enlaces destacan en el color primario salvo override explícito.
+  const effectiveColor =
+    themeColor ?? (type === 'linkPrimary' ? ('primary' as ThemeColor) : undefined);
 
-  return <Text style={[{ color: theme[themeColor ?? 'text'] }, styles[type], style]} {...rest} />;
+  return (
+    <Text style={[{ color: theme[effectiveColor ?? 'text'] }, styles[type], style]} {...rest} />
+  );
 }
 
 const styles = StyleSheet.create({
@@ -47,7 +52,7 @@ const styles = StyleSheet.create({
   linkPrimary: {
     lineHeight: 30,
     fontSize: 14,
-    color: '#3c87f7',
+    fontWeight: '600',
   },
   code: {
     fontFamily: Fonts.mono,

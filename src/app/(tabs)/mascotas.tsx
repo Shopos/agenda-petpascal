@@ -45,9 +45,9 @@ export default function PetsScreen() {
             Añade tu primera mascota para empezar su historial.
           </ThemedText>
           <Pressable
-            style={[styles.primaryButton, { backgroundColor: colors.text }]}
+            style={[styles.primaryButton, { backgroundColor: colors.primary }]}
             onPress={() => router.push('/mascota/nueva')}>
-            <ThemedText style={{ color: colors.background, fontWeight: '700' }}>
+            <ThemedText style={{ color: colors.onPrimary, fontWeight: '700' }}>
               Añadir mascota
             </ThemedText>
           </Pressable>
