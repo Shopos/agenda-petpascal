@@ -1,0 +1,75 @@
+import { db, openPragmas } from './client';
+
+/**
+ * Migraciones incrementales. Cada clave es la versión a la que lleva el esquema.
+ * `PRAGMA user_version` guarda la versión actual en el propio archivo de la BD,
+ * así que no hay tablas ni estado extra que mantener.
+ */
+const MIGRATIONS: Record<number, string> = {
+  1: `
+    CREATE TABLE pets (
+      id TEXT PRIMARY KEY NOT NULL,
+      name TEXT NOT NULL,
+      species TEXT NOT NULL DEFAULT 'perro',
+      breed TEXT,
+      birthdate TEXT,
+      sex TEXT,
+      photo_uri TEXT,
+      notes TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      deleted_at TEXT
+    );
+
+    CREATE TABLE events (
+      id TEXT PRIMARY KEY NOT NULL,
+      pet_id TEXT NOT NULL REFERENCES pets(id),
+      kind TEXT NOT NULL,
+      title TEXT NOT NULL,
+      starts_at TEXT NOT NULL,
+      ends_at TEXT,
+      recurrence TEXT,
+      notes TEXT,
+      cost_cents INTEGER,
+      done_at TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      deleted_at TEXT
+    );
+
+    CREATE TABLE weights (
+      id TEXT PRIMARY KEY NOT NULL,
+      pet_id TEXT NOT NULL REFERENCES pets(id),
+      measured_at TEXT NOT NULL,
+      kg REAL NOT NULL,
+      note TEXT
+    );
+
+    CREATE TABLE settings (
+      key TEXT PRIMARY KEY NOT NULL,
+      value TEXT NOT NULL
+    );
+  `,
+};
+
+export function latestVersion(): number {
+  return Math.max(0, ...Object.keys(MIGRATIONS).map(Number));
+}
+
+export function currentVersion(): number {
+  const row = db.getFirstSync<{ user_version: number }>('PRAGMA user_version');
+  return row?.user_version ?? 0;
+}
+
+/** Aplica las migraciones pendientes, cada una dentro de su propia transacción. */
+export function migrateIfNeeded(): void {
+  openPragmas();
+  const from = currentVersion();
+  const to = latestVersion();
+  for (let v = from + 1; v <= to; v++) {
+    db.withTransactionSync(() => {
+      db.execSync(MIGRATIONS[v]);
+      db.execSync(`PRAGMA user_version = ${v};`);
+    });
+  }
+}
