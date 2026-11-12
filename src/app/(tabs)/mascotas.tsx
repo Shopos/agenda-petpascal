@@ -4,35 +4,32 @@ import { FlatList, Pressable, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { usePets } from '@/hooks/use-pets';
-import { SPECIES_LABELS, type Pet, type Species } from '@/types';
+import { useNextEvents } from '@/hooks/use-events';
+import { formatAge, relativeDayLabel } from '@/lib/dates';
+import { EVENT_KIND_META, SPECIES_EMOJI, SPECIES_LABELS, type Pet } from '@/types';
 
-const SPECIES_EMOJI: Record<Species, string> = {
-  perro: '🐶',
-  gato: '🐱',
-  ave: '🐦',
-  otro: '🐾',
-};
-
-/** Formato de fecha corto para la lista: "12/03/2021". */
-function shortDate(iso: string | null): string | null {
-  if (!iso) return null;
-  const [y, m, d] = iso.split('-');
-  return y && m && d ? `${d}/${m}/${y}` : iso;
-}
-
+/**
+ * Lista de mascotas. Cada tarjeta muestra el próximo evento pendiente
+ * (vacuna, desparasitación, cita…) resaltado en el color de acento.
+ * Tocar una tarjeta abre el detalle con el historial.
+ */
 export default function PetsScreen() {
   const router = useRouter();
   const colors = useTheme();
   const pets = usePets();
+  const nextEvents = useNextEvents();
 
   function subtitleFor(pet: Pet): string {
-    const parts: string[] = [];
-    if (pet.breed) parts.push(pet.breed);
-    const born = shortDate(pet.birthdate);
-    if (born) parts.push(`Nac. ${born}`);
-    return parts.length > 0 ? parts.join(' · ') : SPECIES_LABELS[pet.species];
+    return [
+      SPECIES_LABELS[pet.species],
+      pet.breed,
+      formatAge(pet.birthdate),
+    ]
+      .filter(Boolean)
+      .join(' · ');
   }
 
   return (
@@ -57,26 +54,41 @@ export default function PetsScreen() {
           data={pets}
           keyExtractor={(pet) => pet.id}
           contentContainerStyle={styles.list}
-          renderItem={({ item }) => (
-            <Pressable
-              onPress={() => router.push(`/mascota/${item.id}/editar`)}
-              style={[styles.item, { backgroundColor: colors.backgroundElement }]}>
-              {item.photoUri ? (
-                <Image source={{ uri: item.photoUri }} style={styles.avatar} contentFit="cover" />
-              ) : (
-                <ThemedView style={[styles.avatar, styles.avatarFallback]}>
-                  <ThemedText type="subtitle">{SPECIES_EMOJI[item.species]}</ThemedText>
+          renderItem={({ item }) => {
+            const next = nextEvents[item.id];
+            return (
+              <Pressable
+                onPress={() => router.push(`/mascota/${item.id}`)}
+                style={({ pressed }) => [
+                  styles.item,
+                  { backgroundColor: colors.backgroundElement, opacity: pressed ? 0.85 : 1 },
+                ]}>
+                {item.photoUri ? (
+                  <Image source={{ uri: item.photoUri }} style={styles.avatar} contentFit="cover" />
+                ) : (
+                  <ThemedView type="backgroundSelected" style={[styles.avatar, styles.avatarFallback]}>
+                    <ThemedText type="subtitle">{SPECIES_EMOJI[item.species]}</ThemedText>
+                  </ThemedView>
+                )}
+                <ThemedView style={styles.itemText}>
+                  <ThemedText type="default">{item.name}</ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+                    {subtitleFor(item)}
+                  </ThemedText>
+                  {next ? (
+                    <ThemedText type="small" themeColor="accent" numberOfLines={1}>
+                      {`${EVENT_KIND_META[next.kind].emoji} ${next.title} · ${relativeDayLabel(next.startsAt)}`}
+                    </ThemedText>
+                  ) : (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      Sin eventos próximos
+                    </ThemedText>
+                  )}
                 </ThemedView>
-              )}
-              <ThemedView style={styles.itemText}>
-                <ThemedText type="default">{item.name}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {subtitleFor(item)}
-                </ThemedText>
-              </ThemedView>
-              <ThemedText themeColor="textSecondary">›</ThemedText>
-            </Pressable>
-          )}
+                <ThemedText themeColor="textSecondary">›</ThemedText>
+              </Pressable>
+            );
+          }}
         />
       )}
     </ThemedView>
@@ -95,7 +107,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    borderRadius: 16,
+    borderRadius: Radius.lg,
     padding: 12,
   },
   avatar: {
@@ -123,7 +135,7 @@ const styles = StyleSheet.create({
   },
   primaryButton: {
     marginTop: 12,
-    borderRadius: 12,
+    borderRadius: Radius.md,
     paddingHorizontal: 24,
     paddingVertical: 14,
   },

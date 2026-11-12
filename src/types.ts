@@ -36,3 +36,105 @@ export const SPECIES_LABELS: Record<Species, string> = {
   ave: 'Ave',
   otro: 'Otro',
 };
+
+export const SPECIES_EMOJI: Record<Species, string> = {
+  perro: '🐶',
+  gato: '🐱',
+  ave: '🐦',
+  otro: '🐾',
+};
+
+/* ---------- Eventos de la agenda ---------- */
+
+export const EVENT_KINDS = ['vet', 'vaccine', 'deworming', 'note', 'task'] as const;
+export type EventKind = (typeof EVENT_KINDS)[number];
+
+/** Recurrencia en meses, solo para vacunas y desparasitación. */
+export const RECURRENCES = ['3M', '6M', '12M'] as const;
+export type Recurrence = (typeof RECURRENCES)[number];
+
+export type PetEvent = {
+  id: string;
+  petId: string;
+  kind: EventKind;
+  title: string;
+  /** 'YYYY-MM-DD' (todo el día) o 'YYYY-MM-DDTHH:mm'. */
+  startsAt: string;
+  recurrence: Recurrence | null;
+  notes: string | null;
+  costCents: number | null;
+  doneAt: string | null;
+};
+
+export type PetEventInput = {
+  petId: string;
+  kind: EventKind;
+  title: string;
+  startsAt: string;
+  recurrence: Recurrence | null;
+  notes: string | null;
+  costCents: number | null;
+};
+
+export const RECURRENCE_LABELS: Record<Recurrence, string> = {
+  '3M': 'Cada 3 meses',
+  '6M': 'Cada 6 meses',
+  '12M': 'Cada año',
+};
+
+export const EVENT_KIND_META: Record<
+  EventKind,
+  {
+    label: string;
+    emoji: string;
+    defaultTitle: string;
+    allowsTime: boolean;
+    allowsRecurrence: boolean;
+    allowsCost: boolean;
+    defaultRecurrence?: Recurrence;
+  }
+> = {
+  vet: {
+    label: 'Cita vet',
+    emoji: '🩺',
+    defaultTitle: 'Cita veterinaria',
+    allowsTime: true,
+    allowsRecurrence: false,
+    allowsCost: true,
+  },
+  vaccine: {
+    label: 'Vacuna',
+    emoji: '💉',
+    defaultTitle: 'Vacuna',
+    allowsTime: false,
+    allowsRecurrence: true,
+    allowsCost: false,
+    defaultRecurrence: '12M',
+  },
+  deworming: {
+    label: 'Desparasitación',
+    emoji: '🪱',
+    defaultTitle: 'Desparasitación',
+    allowsTime: false,
+    allowsRecurrence: true,
+    allowsCost: false,
+    defaultRecurrence: '3M',
+  },
+  note: {
+    label: 'Nota',
+    emoji: '📝',
+    defaultTitle: 'Nota',
+    allowsTime: false,
+    allowsRecurrence: false,
+    allowsCost: false,
+  },
+  task: {
+    label: 'Tarea',
+    emoji: '📌',
+    defaultTitle: 'Tarea',
+    allowsTime: false,
+    allowsRecurrence: false,
+    allowsCost: false,
+  },
+};
+

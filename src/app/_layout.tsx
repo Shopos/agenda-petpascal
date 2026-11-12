@@ -42,7 +42,10 @@ export default function RootLayout() {
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="mascota/nueva" options={{ title: 'Nueva mascota' }} />
+        <Stack.Screen name="mascota/[id]" options={{ title: 'Detalle' }} />
         <Stack.Screen name="mascota/[id]/editar" options={{ title: 'Editar mascota' }} />
+        <Stack.Screen name="evento/nueva" options={{ title: 'Nuevo evento' }} />
+        <Stack.Screen name="evento/[id]/editar" options={{ title: 'Editar evento' }} />
       </Stack>
     </ThemeProvider>
   );

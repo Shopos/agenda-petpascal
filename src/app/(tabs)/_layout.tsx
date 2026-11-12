@@ -24,6 +24,11 @@ export default function TabsLayout() {
         options={{
           title: 'Hoy',
           tabBarIcon: ({ color, size }) => <Ionicons name="today" size={size} color={String(color)} />,
+          headerRight: () => (
+            <Pressable onPress={() => router.push('/evento/nueva')} style={{ paddingHorizontal: 12 }}>
+              <Ionicons name="add-circle" size={28} color={colors.primary} />
+            </Pressable>
+          ),
         }}
       />
       <Tabs.Screen

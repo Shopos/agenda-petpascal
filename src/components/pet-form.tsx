@@ -11,7 +11,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { launchImageLibraryAsync } from 'expo-image-picker';
-import { SPECIES, SPECIES_LABELS, type Pet, type Sex, type Species } from '@/types';
+import { SPECIES, SPECIES_EMOJI, SPECIES_LABELS, type Pet, type Sex, type Species } from '@/types';
 
 /** Estado de la foto tal y como lo maneja el formulario. */
 export type PetFormPhoto = {
@@ -30,13 +30,6 @@ export type PetFormValues = {
   birthdate: string | null;
   sex: Sex | null;
   notes: string;
-};
-
-const SPECIES_EMOJI: Record<Species, string> = {
-  perro: '🐶',
-  gato: '🐱',
-  ave: '🐦',
-  otro: '🐾',
 };
 
 const BIRTHDATE_RE = /^\d{4}-\d{2}-\d{2}$/;

@@ -1,53 +1,104 @@
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
-import { Pressable, StyleSheet } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Alert, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Button } from '@/components/button';
+import { Card } from '@/components/card';
+import { EventCard } from '@/components/event-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { markEventDone } from '@/db/events';
 import { usePets } from '@/hooks/use-pets';
-import { useRouter } from 'expo-router';
+import { useTodayEvents } from '@/hooks/use-events';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+import type { PetEvent } from '@/types';
 
 /**
- * Vista "Hoy". En la Fase 1 se convertirá en la agenda del día
- * (eventos y medicación vencida). Por ahora resume el estado de la app.
+ * La agenda del día: vencidos, hoy y próximos 7 días.
+ * Completar un evento con recurrencia genera automáticamente la siguiente
+ * ocurrencia (la crea markEventDone).
  */
 export default function TodayScreen() {
   const router = useRouter();
+  const { overdue, today, upcoming, refresh } = useTodayEvents();
   const pets = usePets();
-  const today = format(new Date(), "EEEE, d 'de' MMMM 'de' yyyy", { locale: es });
+  const petNames: Record<string, string> = {};
+  for (const pet of pets) petNames[pet.id] = pet.name;
+
+  const empty = overdue.length === 0 && today.length === 0 && upcoming.length === 0;
+
+  function toggleDone(eventId: string) {
+    try {
+      markEventDone(eventId);
+    } catch (error) {
+      console.error(error);
+      Alert.alert('Error', 'No se pudo completar el evento.');
+    }
+    refresh();
+  }
+
+  function renderSection(title: string, events: PetEvent[]) {
+    if (events.length === 0) return null;
+    return (
+      <ThemedView style={styles.section}>
+        <ThemedText type="smallBold" themeColor="textSecondary">
+          {title} ({events.length})
+        </ThemedText>
+        {events.map((event) => (
+          <EventCard
+            key={event.id}
+            event={event}
+            petName={petNames[event.petId]}
+            onOpen={() => router.push(`/evento/${event.id}/editar`)}
+            onToggleDone={() => toggleDone(event.id)}
+          />
+        ))}
+      </ThemedView>
+    );
+  }
+
+  const todayLabel = format(new Date(), "EEEE, d 'de' MMMM", { locale: es });
 
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
-        <ThemedText type="subtitle" style={styles.capitalize}>
-          {today}
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.card}>
-          <ThemedText type="title" themeColor="primary">
-            {pets.length}
+        <ScrollView contentContainerStyle={styles.scroll}>
+          <ThemedText type="subtitle" style={styles.capitalize}>
+            {todayLabel}
           </ThemedText>
-          <ThemedText>
-            {pets.length === 1 ? 'mascota en tu agenda' : 'mascotas en tu agenda'}
-          </ThemedText>
-        </ThemedView>
 
-        <ThemedView type="backgroundElement" style={styles.card}>
-          <ThemedText type="smallBold">Agenda del día</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            Eventos, vacunas y medicación del día llegarán en la Fase 1.
-          </ThemedText>
-        </ThemedView>
+          {empty && (
+            <Card style={styles.emptyCard}>
+              <ThemedText type="subtitle">🎉 Nada pendiente</ThemedText>
+              <ThemedText themeColor="textSecondary">
+                No hay vencidos, ni eventos hoy, ni en los próximos 7 días.
+              </ThemedText>
+              <Button
+                label="Añadir evento"
+                onPress={() => router.push('/evento/nueva')}
+                disabled={pets.length === 0}
+              />
+              {pets.length === 0 && (
+                <ThemedText type="small" themeColor="textSecondary">
+                  Primero añade una mascota en la pestaña Mascotas.
+                </ThemedText>
+              )}
+            </Card>
+          )}
 
-        {pets.length === 0 && (
-          <ThemedView type="backgroundElement" style={styles.card}>
-            <ThemedText type="smallBold">Empieza añadiendo una mascota</ThemedText>
-            <Pressable onPress={() => router.push('/mascota/nueva')}>
-              <ThemedText type="linkPrimary">Ir a Mascotas →</ThemedText>
-            </Pressable>
-          </ThemedView>
-        )}
+          {renderSection('Vencidos', overdue)}
+          {renderSection('Hoy', today)}
+          {renderSection('Próximos 7 días', upcoming)}
+
+          {!empty && (
+            <Button
+              label="Añadir evento"
+              onPress={() => router.push('/evento/nueva')}
+              disabled={pets.length === 0}
+            />
+          )}
+        </ScrollView>
       </SafeAreaView>
     </ThemedView>
   );
@@ -59,15 +110,18 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
+  },
+  scroll: {
     padding: 16,
     gap: 16,
   },
   capitalize: {
     textTransform: 'capitalize',
   },
-  card: {
-    borderRadius: 16,
-    padding: 16,
-    gap: 6,
+  section: {
+    gap: 8,
+  },
+  emptyCard: {
+    gap: 12,
   },
 });
