@@ -29,7 +29,7 @@ export function EventCard({
   const meta = EVENT_KIND_META[event.kind];
   const isDone = event.doneAt != null;
   const relative = isDone ? null : relativeDayLabel(event.startsAt);
-  const cost = formatCost(event.costCents);
+  const cost = formatCost(event.cost);
 
   // Color del chip de urgencia para eventos pendientes.
   let urgencyColor: ThemeColor | null = null;

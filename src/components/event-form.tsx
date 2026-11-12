@@ -29,10 +29,11 @@ export type EventFormValues = {
   time: string;
   recurrence: Recurrence | null;
   notes: string;
-  costCents: number | null;
+  /** Costo en pesos CLP enteros. */
+  cost: number | null;
 };
 
-const COST_RE = /^[0-9]+([.,][0-9]{1,2})?$/;
+const COST_RE = /^[0-9][0-9.,]*$/;
 
 export function EventForm({
   pets,
@@ -68,7 +69,7 @@ export function EventForm({
   );
   const [notes, setNotes] = useState(initial?.notes ?? '');
   const [cost, setCost] = useState(
-    initial?.costCents != null ? String(initial.costCents / 100) : '',
+    initial?.cost != null ? String(initial.cost) : '',
   );
   const [error, setError] = useState<string | null>(null);
 
@@ -108,13 +109,14 @@ export function EventForm({
       return;
     }
     if (cost && !COST_RE.test(cost.trim())) {
-      setError('El coste debe ser un número, p. ej. 12,50.');
+      setError('El costo debe ser un número entero, p. ej. 1500.');
       return;
     }
     setError(null);
     const effectiveTitle = title.trim() || meta.defaultTitle;
-    const costCents = cost.trim()
-      ? Math.round(Number(cost.trim().replace(',', '.')) * 100)
+    // '1.500' o '1,500' → 1500 (CLP no usa decimales).
+    const parsedCost = cost.trim()
+      ? Math.round(Number(cost.trim().replace(/[.,]/g, '')))
       : null;
     onSave({
       petId,
@@ -124,7 +126,7 @@ export function EventForm({
       time: parsedTime ?? '',
       recurrence: meta.allowsRecurrence ? recurrence : null,
       notes,
-      costCents,
+      cost: parsedCost,
     });
   }
 
@@ -227,17 +229,20 @@ export function EventForm({
         </>
       )}
 
-      {/* Coste (solo citas vet) */}
+      {/* Costo (solo citas vet) */}
       {meta.allowsCost && (
         <>
-          <ThemedText type="smallBold">Coste (opcional)</ThemedText>
+          <ThemedText type="smallBold">Costo (opcional)</ThemedText>
           <TextInput
             style={[styles.input, { backgroundColor: colors.backgroundElement, color: colors.text }]}
             value={cost}
             onChangeText={(text) => setCost(text.replace(/[^0-9.,]/g, ''))}
-            placeholder="Ej. 35,50"
+            placeholder="Ej. 1500"
             placeholderTextColor={colors.textSecondary}
-            keyboardType="decimal-pad"
+            keyboardType="number-pad"
+            inputMode="numeric"
+            returnKeyType="done"
+            onSubmitEditing={() => Keyboard.dismiss()}
           />
         </>
       )}

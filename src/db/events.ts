@@ -25,7 +25,7 @@ interface EventRow {
   ends_at: string | null;
   recurrence: string | null;
   notes: string | null;
-  cost_cents: number | null;
+  cost: number | null;
   done_at: string | null;
 }
 
@@ -38,7 +38,7 @@ function toEvent(row: EventRow): PetEvent {
     startsAt: row.starts_at,
     recurrence: (row.recurrence as Recurrence | null) ?? null,
     notes: row.notes,
-    costCents: row.cost_cents,
+    cost: row.cost,
     doneAt: row.done_at,
   };
 }
@@ -126,7 +126,7 @@ export function createEvent(input: PetEventInput): PetEvent {
   const id = Crypto.randomUUID();
   db.runSync(
     `INSERT INTO events
-       (id, pet_id, kind, title, starts_at, ends_at, recurrence, notes, cost_cents,
+       (id, pet_id, kind, title, starts_at, ends_at, recurrence, notes, cost,
         done_at, created_at, updated_at, deleted_at)
      VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, NULL, ?, ?, NULL)`,
     id,
@@ -136,7 +136,7 @@ export function createEvent(input: PetEventInput): PetEvent {
     input.startsAt,
     input.recurrence,
     input.notes,
-    input.costCents,
+    input.cost,
     now,
     now,
   );
@@ -147,7 +147,7 @@ export function updateEvent(id: string, input: PetEventInput): PetEvent | null {
   const updated = db.runSync(
     `UPDATE events
        SET pet_id = ?, kind = ?, title = ?, starts_at = ?, recurrence = ?,
-           notes = ?, cost_cents = ?, updated_at = ?
+           notes = ?, cost = ?, updated_at = ?
      WHERE id = ? AND deleted_at IS NULL`,
     input.petId,
     input.kind,
@@ -155,7 +155,7 @@ export function updateEvent(id: string, input: PetEventInput): PetEvent | null {
     input.startsAt,
     input.recurrence,
     input.notes,
-    input.costCents,
+    input.cost,
     new Date().toISOString(),
     id,
   );
@@ -215,7 +215,7 @@ export function markEventDone(id: string): MarkDoneResult | null {
       startsAt: nextStartsAt,
       recurrence: event.recurrence,
       notes: null,
-      costCents: null,
+      cost: null,
     });
   }
 

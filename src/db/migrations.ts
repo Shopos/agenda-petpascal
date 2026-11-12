@@ -50,6 +50,14 @@ const MIGRATIONS: Record<number, string> = {
       value TEXT NOT NULL
     );
   `,
+
+  // Los costos pasan de centavos (formato EUR) a pesos CLP enteros.
+  // Los valores previos se dividieron por 100 al guardarlos, así que la
+  // división aquí restaura el importe que el usuario tecleó.
+  2: `
+    ALTER TABLE events RENAME COLUMN cost_cents TO cost;
+    UPDATE events SET cost = CAST(ROUND(cost / 100.0) AS INTEGER) WHERE cost IS NOT NULL;
+  `,
 };
 
 export function latestVersion(): number {

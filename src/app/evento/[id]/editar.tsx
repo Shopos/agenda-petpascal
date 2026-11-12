@@ -36,7 +36,7 @@ export default function EditEventScreen() {
         startsAt: values.time ? `${values.date}T${values.time}` : values.date,
         recurrence: values.recurrence,
         notes: values.notes || null,
-        costCents: values.costCents,
+        cost: values.cost,
       });
       router.back();
     } catch (error) {

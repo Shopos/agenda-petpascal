@@ -62,7 +62,8 @@ export type PetEvent = {
   startsAt: string;
   recurrence: Recurrence | null;
   notes: string | null;
-  costCents: number | null;
+  /** Costo en pesos CLP (entero). */
+  cost: number | null;
   doneAt: string | null;
 };
 
@@ -73,7 +74,8 @@ export type PetEventInput = {
   startsAt: string;
   recurrence: Recurrence | null;
   notes: string | null;
-  costCents: number | null;
+  /** Costo en pesos CLP (entero). */
+  cost: number | null;
 };
 
 export const RECURRENCE_LABELS: Record<Recurrence, string> = {

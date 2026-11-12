@@ -69,7 +69,10 @@ export function formatEventDate(iso: string): string {
     console.warn(`formatEventDate: starts_at inválido en la BD: "${iso}"`);
     return iso.trim() || 'Fecha inválida';
   }
-  const base = format(parseDate(iso), 'd MMM yyyy', { locale: es });
+  const date = parseDate(iso);
+  // Día y mes; el año solo se añade si no es el actual.
+  const withYear = date.getFullYear() !== new Date().getFullYear();
+  const base = format(date, withYear ? 'd MMM yyyy' : 'd MMM', { locale: es });
   const time = timePart(iso);
   return time ? `${base} · ${time}` : base;
 }
@@ -91,12 +94,11 @@ export function formatAge(birthdate: string | null): string | null {
   return `${days ?? 0} días`;
 }
 
-export function formatCost(cents: number | null): string | null {
-  if (cents == null) return null;
-  return `${(cents / 100).toLocaleString('es-ES', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })} €`;
+/** Formato de moneda chilena: 1500 → '$1.500' (sin decimales, CLP). */
+export function formatCost(cost: number | null): string | null {
+  if (cost == null) return null;
+  // Agrupación manual de miles con punto: evita depender del ICU del dispositivo.
+  return `$${String(Math.round(cost)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
 }
 
 function parseDate(day: string): Date {

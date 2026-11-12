@@ -37,9 +37,26 @@ export default function RootLayout() {
     );
   }
 
+  // El navegador de Stack pinta el fondo detrás de las pantallas durante las
+  // transiciones: con el tema por defecto (blanco) se ve un destello al
+  // navegar. Se alinea con la paleta de la app.
+  const base = colorScheme === 'dark' ? DarkTheme : DefaultTheme;
+  const navTheme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      background: colorScheme === 'dark' ? '#141513' : '#FAF9F5',
+      card: colorScheme === 'dark' ? '#141513' : '#FAF9F5',
+      text: colorScheme === 'dark' ? '#F4F3EE' : '#1D1C18',
+      border: colorScheme === 'dark' ? '#212321' : '#F0EEE6',
+      primary: colorScheme === 'dark' ? '#6FCB8E' : '#2E6B45',
+    },
+  };
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
+    <ThemeProvider value={navTheme}>
+      <Stack
+        screenOptions={{ contentStyle: { backgroundColor: navTheme.colors.background } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="mascota/nueva" options={{ title: 'Nueva mascota' }} />
         <Stack.Screen name="mascota/[id]" options={{ title: 'Detalle' }} />
