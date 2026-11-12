@@ -1,8 +1,7 @@
-import { isValid, parseISO } from 'date-fns';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, TextInput } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
@@ -10,6 +9,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { formatDateInput, maskDateInput, parseDateInput } from '@/lib/date-input';
 import { launchImageLibraryAsync } from 'expo-image-picker';
 import { SPECIES, SPECIES_EMOJI, SPECIES_LABELS, type Pet, type Sex, type Species } from '@/types';
 
@@ -32,8 +32,6 @@ export type PetFormValues = {
   notes: string;
 };
 
-const BIRTHDATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
 export function PetForm({
   initial,
   saving,
@@ -49,7 +47,9 @@ export function PetForm({
   const [name, setName] = useState(initial?.name ?? '');
   const [species, setSpecies] = useState<Species>(initial?.species ?? 'perro');
   const [breed, setBreed] = useState(initial?.breed ?? '');
-  const [birthdate, setBirthdate] = useState(initial?.birthdate ?? '');
+  const [birthdate, setBirthdate] = useState(
+    initial?.birthdate ? formatDateInput(initial.birthdate) : '',
+  );
   const [sex, setSex] = useState<Sex | null>(initial?.sex ?? null);
   const [notes, setNotes] = useState(initial?.notes ?? '');
   const [photo, setPhoto] = useState<PetFormPhoto>({
@@ -91,13 +91,15 @@ export function PetForm({
       setError('El nombre es obligatorio.');
       return;
     }
-    if (birthdate && !(BIRTHDATE_RE.test(birthdate) && isValid(parseISO(birthdate)))) {
-      setError('La fecha debe tener el formato AAAA-MM-DD.');
+    const parsedBirthdate = birthdate ? parseDateInput(birthdate) : null;
+    if (birthdate && !parsedBirthdate) {
+      setError('La fecha debe tener el formato DD/MM/AAAA.');
       return;
     }
     setError(null);
     onSave(
-      { name, species, breed, birthdate: birthdate || null, sex, notes },      photo,
+      { name, species, breed, birthdate: parsedBirthdate, sex, notes },
+      photo,
     );
   }
 
@@ -183,11 +185,14 @@ export function PetForm({
       <TextInput
         style={[styles.input, { backgroundColor: colors.backgroundElement, color: colors.text }]}
         value={birthdate}
-        onChangeText={(text) => setBirthdate(text.replace(/[^0-9-]/g, '').slice(0, 10))}
-        placeholder="AAAA-MM-DD"
+        onChangeText={(text) => setBirthdate(maskDateInput(birthdate, text))}
+        placeholder="DD/MM/AAAA"
         placeholderTextColor={colors.textSecondary}
-        keyboardType="numbers-and-punctuation"
+        keyboardType="number-pad"
         inputMode="numeric"
+        maxLength={10}
+        returnKeyType="done"
+        onSubmitEditing={() => Keyboard.dismiss()}
       />
 
       {/* Notas */}

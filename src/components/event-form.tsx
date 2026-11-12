@@ -1,7 +1,6 @@
-import { isValid, parseISO } from 'date-fns';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, TextInput } from 'react-native';
+import { Keyboard, StyleSheet, TextInput } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
@@ -9,7 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { DAY_RE, TIME_RE } from '@/lib/dates';
+import { formatDateInput, formatTimeInput, maskDateInput, maskTimeInput, parseDateInput, parseTimeInput } from '@/lib/date-input';
 import {
   EVENT_KINDS,
   EVENT_KIND_META,
@@ -58,8 +57,12 @@ export function EventForm({
   const [petId, setPetId] = useState(initial?.petId ?? initialPetId ?? pets[0]?.id ?? '');
   const [kind, setKind] = useState<EventKind>(initial?.kind ?? 'vet');
   const [title, setTitle] = useState(initial?.title ?? '');
-  const [date, setDate] = useState(initial?.startsAt.slice(0, 10) ?? '');
-  const [time, setTime] = useState(initial?.startsAt.slice(11, 16) ?? '');
+  const [date, setDate] = useState(
+    initial?.startsAt ? formatDateInput(initial.startsAt.slice(0, 10)) : '',
+  );
+  const [time, setTime] = useState(
+    initial?.startsAt.includes('T') ? formatTimeInput(initial.startsAt.slice(11, 16)) : '',
+  );
   const [recurrence, setRecurrence] = useState<Recurrence | null>(
     initial?.recurrence ?? null,
   );
@@ -94,12 +97,14 @@ export function EventForm({
       setError('El título es obligatorio.');
       return;
     }
-    if (!(DAY_RE.test(date) && isValid(parseISO(`${date}T00:00`)))) {
-      setError('La fecha debe tener el formato AAAA-MM-DD.');
+    const parsedDate = parseDateInput(date);
+    if (!parsedDate) {
+      setError('La fecha debe tener el formato DD/MM/AAAA.');
       return;
     }
-    if (meta.allowsTime && time && !TIME_RE.test(time)) {
-      setError('La hora debe tener el formato HH:MM.');
+    const parsedTime = meta.allowsTime && time ? parseTimeInput(time) : null;
+    if (meta.allowsTime && time && !parsedTime) {
+      setError('La hora debe estar entre 00:00 y 23:59.');
       return;
     }
     if (cost && !COST_RE.test(cost.trim())) {
@@ -115,8 +120,8 @@ export function EventForm({
       petId,
       kind,
       title: effectiveTitle,
-      date,
-      time: meta.allowsTime ? time : '',
+      date: parsedDate,
+      time: parsedTime ?? '',
       recurrence: meta.allowsRecurrence ? recurrence : null,
       notes,
       costCents,
@@ -168,11 +173,14 @@ export function EventForm({
       <TextInput
         style={[styles.input, { backgroundColor: colors.backgroundElement, color: colors.text }]}
         value={date}
-        onChangeText={(text) => setDate(text.replace(/[^0-9-]/g, '').slice(0, 10))}
-        placeholder="AAAA-MM-DD"
+        onChangeText={(text) => setDate(maskDateInput(date, text))}
+        placeholder="DD/MM/AAAA"
         placeholderTextColor={colors.textSecondary}
-        keyboardType="numbers-and-punctuation"
+        keyboardType="number-pad"
         inputMode="numeric"
+        maxLength={10}
+        returnKeyType="done"
+        onSubmitEditing={() => Keyboard.dismiss()}
       />
 
       {meta.allowsTime && (
@@ -181,12 +189,18 @@ export function EventForm({
           <TextInput
             style={[styles.input, { backgroundColor: colors.backgroundElement, color: colors.text }]}
             value={time}
-            onChangeText={(text) => setTime(text.replace(/[^0-9:]/g, '').slice(0, 5))}
+            onChangeText={(text) => setTime(maskTimeInput(time, text))}
             placeholder="HH:MM"
             placeholderTextColor={colors.textSecondary}
-            keyboardType="numbers-and-punctuation"
+            keyboardType="number-pad"
             inputMode="numeric"
+            maxLength={5}
+            returnKeyType="done"
+            onSubmitEditing={() => Keyboard.dismiss()}
           />
+          <ThemedText type="small" themeColor="textSecondary">
+            24 h, sin dos puntos: escribe 0930 para las 09:30.
+          </ThemedText>
         </>
       )}
 
