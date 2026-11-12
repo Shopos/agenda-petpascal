@@ -47,7 +47,13 @@ export function shiftMonths(iso: string, months: number): string {
 }
 
 /** 'Hoy', 'Mañana', 'en X días', 'hace X días'… para chips de urgencia. */
+/** ¿Es una fecha válida del dominio ('YYYY-MM-DD' opcionalmente con 'THH:mm')? */
+export function isValidEventDateTime(iso: string): boolean {
+  return DAY_RE.test(datePart(iso)) && isValid(parseDate(iso));
+}
+
 export function relativeDayLabel(iso: string): string {
+  if (!isValidEventDateTime(iso)) return '';
   const diff = differenceInCalendarDays(parseDate(iso), parseDate(todayISO()));
   if (diff === 0) return 'Hoy';
   if (diff === 1) return 'Mañana';
@@ -56,6 +62,13 @@ export function relativeDayLabel(iso: string): string {
 }
 
 export function formatEventDate(iso: string): string {
+  // Datos mal guardados (p. ej. de una sesión antigua): mostrar el valor crudo
+  // y avisar en el log en vez de romper la pantalla. Así el evento sigue siendo
+  // editable/borrable desde la app.
+  if (!isValidEventDateTime(iso)) {
+    console.warn(`formatEventDate: starts_at inválido en la BD: "${iso}"`);
+    return iso.trim() || 'Fecha inválida';
+  }
   const base = format(parseDate(iso), 'd MMM yyyy', { locale: es });
   const time = timePart(iso);
   return time ? `${base} · ${time}` : base;

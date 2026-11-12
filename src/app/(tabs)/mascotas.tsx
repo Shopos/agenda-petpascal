@@ -77,7 +77,7 @@ export default function PetsScreen() {
                   </ThemedText>
                   {next ? (
                     <ThemedText type="small" themeColor="accent" numberOfLines={1}>
-                      {`${EVENT_KIND_META[next.kind].emoji} ${next.title} · ${relativeDayLabel(next.startsAt)}`}
+                      {`${EVENT_KIND_META[next.kind].emoji} ${next.title} · ${relativeDayLabel(next.startsAt) || next.startsAt}`}
                     </ThemedText>
                   ) : (
                     <ThemedText type="small" themeColor="textSecondary">

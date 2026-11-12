@@ -28,12 +28,13 @@ export function EventCard({
   const colors = useTheme();
   const meta = EVENT_KIND_META[event.kind];
   const isDone = event.doneAt != null;
-  const dayDiff = differenceInDays(datePart(event.startsAt));
+  const relative = isDone ? null : relativeDayLabel(event.startsAt);
   const cost = formatCost(event.costCents);
 
   // Color del chip de urgencia para eventos pendientes.
   let urgencyColor: ThemeColor | null = null;
-  if (!isDone && onToggleDone) {
+  if (relative) {
+    const dayDiff = differenceInDays(datePart(event.startsAt));
     if (dayDiff < 0) urgencyColor = 'danger';
     else if (dayDiff === 0) urgencyColor = 'accent';
   }
@@ -63,12 +64,12 @@ export function EventCard({
           <ThemedText type="small" themeColor={urgencyColor ?? 'textSecondary'}>
             {formatEventDate(event.startsAt)}
           </ThemedText>
-          {urgencyColor && (
+          {urgencyColor && relative && (
             <ThemedView
               type="background"
               style={[styles.urgencyChip, { borderColor: colors[urgencyColor] }]}>
               <ThemedText type="small" themeColor={urgencyColor}>
-                {relativeDayLabel(event.startsAt)}
+                {relative}
               </ThemedText>
             </ThemedView>
           )}
@@ -98,7 +99,7 @@ export function EventCard({
 
 function differenceInDays(day: string): number {
   const ms = Date.parse(`${day}T00:00:00`) - Date.parse(`${todayISO()}T00:00:00`);
-  return Math.round(ms / 86_400_000);
+  return Number.isFinite(ms) ? Math.round(ms / 86_400_000) : 0;
 }
 
 const styles = StyleSheet.create({
