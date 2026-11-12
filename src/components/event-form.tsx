@@ -199,7 +199,7 @@ export function EventForm({
             onSubmitEditing={() => Keyboard.dismiss()}
           />
           <ThemedText type="small" themeColor="textSecondary">
-            24 h, sin dos puntos: escribe 0930 para las 09:30.
+            24 h, sin dos puntos: escribe 0930 → 09:30 o 1230 → 12:30.
           </ThemedText>
         </>
       )}

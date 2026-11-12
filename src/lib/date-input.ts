@@ -46,17 +46,27 @@ export function formatDateInput(iso: string): string {
 
 /**
  * Convierte dígitos escritos en 'HH:MM' (24 h).
- * '0930' → '09:30' · '930' → '09:30' · '1230' → '12:30'.
+ * '0930' → '09:30' · '1230' → '12:30' · '930' → '09:30'.
+ *
+ * Con 3 dígitos no se adivina: si la primera cifra puede ser decena de hora
+ * (0-2), se muestra sin separador ('123' → '12:3') hasta que llegue el 4º
+ * dígito; si no puede serlo ('930' → 93h es imposible), se completa a '09:30'.
  */
 export function maskTimeInput(prev: string, next: string): string {
   let digits = next.replace(/\D/g, '').slice(0, 4);
-  if (prev.includes(':') && next === prev.slice(0, -1)) {
+  // Solo si se borró el separador autogenerado hay que quitar también el
+  // dígito anterior; borrar un dígito normal no debe saltarse ninguno más.
+  if (prev.endsWith(':') && next === prev.slice(0, -1)) {
     digits = digits.slice(0, -1);
   }
   if (digits.length <= 2) return digits;
-  // Tres dígitos con hora de un solo dígito: '930' → '09:30'.
-  if (digits.length === 3 && Number(digits[0]) <= 2) {
-    return `0${digits[0]}:${digits.slice(1)}`;
+  if (digits.length === 3) {
+    if (Number(digits[0]) > 2) {
+      // '930' solo puede ser 9:30 → se rellena con el cero a la izquierda.
+      return `0${digits[0]}:${digits.slice(1)}`;
+    }
+    // '123' es ambiguo (12:34 en curso o 1:23): esperar el 4º dígito.
+    return `${digits.slice(0, 2)}:${digits.slice(2)}`;
   }
   return `${digits.slice(0, 2)}:${digits.slice(2)}`;
 }
