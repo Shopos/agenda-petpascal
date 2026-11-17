@@ -9,6 +9,7 @@ import { MedicationCard } from '@/components/medication-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { markEventDone } from '@/db/events';
+import { syncAllNotifications } from '@/lib/notify';
 import { medicationsOnDay } from '@/db/medications';
 import { usePets } from '@/hooks/use-pets';
 import { useTodayEvents } from '@/hooks/use-events';
@@ -44,6 +45,7 @@ export default function TodayScreen() {
       Alert.alert('Error', 'No se pudo completar el evento.');
     }
     refresh();
+    void syncAllNotifications();
   }
 
   function renderSection(title: string, events: PetEvent[]) {

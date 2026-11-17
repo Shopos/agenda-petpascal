@@ -86,3 +86,15 @@ function nextDay(day: string): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
+
+/** Texto de un aviso puntual de medicación (título y cuerpo de la notificación). */
+export function buildMedicationAlert(
+  medication: { name: string; dose: string; times: string[] },
+  petName: string,
+  time: string,
+): { title: string; body: string } {
+  return {
+    title: `💊 ${petName} · ${medication.name}`,
+    body: `${medication.dose} · ${time}`,
+  };
+}

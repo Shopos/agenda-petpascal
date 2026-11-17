@@ -15,6 +15,8 @@ import {
   updateMedication,
 } from '@/db/medications';
 import { useMedication } from '@/hooks/use-medications';
+import { syncAllNotifications } from '@/lib/notify';
+
 
 export default function EditMedicationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -44,6 +46,7 @@ export default function EditMedicationScreen() {
         notes: values.notes,
       });
       router.back();
+      void syncAllNotifications();
     } catch (error) {
       console.error(error);
       Alert.alert('Error', 'No se pudo guardar. Inténtalo de nuevo.');
@@ -58,6 +61,7 @@ export default function EditMedicationScreen() {
     try {
       setMedicationActive(medication.id, !medication.active);
       router.back();
+      void syncAllNotifications();
     } catch (error) {
       console.error(error);
       Alert.alert('Error', 'No se pudo cambiar el estado.');
@@ -76,6 +80,7 @@ export default function EditMedicationScreen() {
         onPress: () => {
           softDeleteMedication(medication.id);
           router.back();
+          void syncAllNotifications();
         },
       },
     ]);

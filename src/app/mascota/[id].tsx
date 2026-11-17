@@ -12,6 +12,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { WeightSection } from '@/components/weight-section';
 import { markEventDone } from '@/db/events';
+import { syncAllNotifications } from '@/lib/notify';
 import { useTheme } from '@/hooks/use-theme';
 import { usePet } from '@/hooks/use-pets';
 import { usePetEvents } from '@/hooks/use-events';
@@ -59,6 +60,7 @@ export default function PetDetailScreen() {
       Alert.alert('Error', 'No se pudo completar el evento.');
     }
     refresh();
+    void syncAllNotifications();
   }
 
   return (

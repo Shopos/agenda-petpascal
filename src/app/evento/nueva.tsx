@@ -6,6 +6,7 @@ import { EventForm, type EventFormValues } from '@/components/event-form';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { createEvent } from '@/db/events';
+import { syncAllNotifications } from '@/lib/notify';
 import { usePets } from '@/hooks/use-pets';
 
 export default function NewEventScreen() {
@@ -38,6 +39,7 @@ export default function NewEventScreen() {
         cost: values.cost,
       });
       router.back();
+      void syncAllNotifications();
     } catch (error) {
       console.error(error);
       Alert.alert('Error', 'No se pudo guardar el evento. Inténtalo de nuevo.');

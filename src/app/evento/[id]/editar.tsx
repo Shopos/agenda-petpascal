@@ -7,6 +7,7 @@ import { EventForm, type EventFormValues } from '@/components/event-form';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { softDeleteEvent, updateEvent } from '@/db/events';
+import { syncAllNotifications } from '@/lib/notify';
 import { usePets } from '@/hooks/use-pets';
 import { useEvent } from '@/hooks/use-events';
 
@@ -39,6 +40,7 @@ export default function EditEventScreen() {
         cost: values.cost,
       });
       router.back();
+      void syncAllNotifications();
     } catch (error) {
       console.error(error);
       Alert.alert('Error', 'No se pudo guardar. Inténtalo de nuevo.');
@@ -57,6 +59,7 @@ export default function EditEventScreen() {
         onPress: () => {
           softDeleteEvent(event.id);
           router.back();
+          void syncAllNotifications();
         },
       },
     ]);

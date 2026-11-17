@@ -9,6 +9,8 @@ import {
   type MedicationFormValues,
 } from '@/components/medication-form';
 import { createMedication } from '@/db/medications';
+import { syncAllNotifications } from '@/lib/notify';
+
 import { usePet } from '@/hooks/use-pets';
 
 export default function NewMedicationScreen() {
@@ -39,6 +41,7 @@ export default function NewMedicationScreen() {
         notes: values.notes,
       });
       router.back();
+      void syncAllNotifications();
     } catch (error) {
       console.error(error);
       Alert.alert('Error', 'No se pudo guardar la medicación. Inténtalo de nuevo.');
