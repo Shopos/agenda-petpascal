@@ -58,6 +58,27 @@ const MIGRATIONS: Record<number, string> = {
     ALTER TABLE events RENAME COLUMN cost_cents TO cost;
     UPDATE events SET cost = CAST(ROUND(cost / 100.0) AS INTEGER) WHERE cost IS NOT NULL;
   `,
+
+  // Medicación ligera: nombre, dosis, periodo y 1–3 horas fijas del día.
+  // `times` es un array JSON de 'HH:mm'; sin tabla de dosis ni tomas.
+  3: `
+    CREATE TABLE medications (
+      id TEXT PRIMARY KEY NOT NULL,
+      pet_id TEXT NOT NULL REFERENCES pets(id),
+      name TEXT NOT NULL,
+      dose TEXT NOT NULL,
+      starts_on TEXT NOT NULL,
+      ends_on TEXT,
+      times TEXT NOT NULL,
+      notes TEXT,
+      active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      deleted_at TEXT
+    );
+
+    CREATE INDEX idx_medications_pet_active ON medications(pet_id, active);
+  `,
 };
 
 export function latestVersion(): number {

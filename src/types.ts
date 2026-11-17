@@ -62,6 +62,35 @@ export type WeightInput = {
   note: string | null;
 };
 
+/* ---------- Medicación pautada ---------- */
+
+export type Medication = {
+  id: string;
+  petId: string;
+  name: string;
+  /** Texto libre: '1 comprimido', '0,5 ml'… */
+  dose: string;
+  /** 'YYYY-MM-DD'. */
+  startsOn: string;
+  /** 'YYYY-MM-DD' o null = hasta desactivarla. */
+  endsOn: string | null;
+  /** 1–3 horas fijas del día, 'HH:mm' y ordenadas. */
+  times: string[];
+  notes: string | null;
+  /** Pausar no es borrar. */
+  active: boolean;
+};
+
+export type MedicationInput = {
+  petId: string;
+  name: string;
+  dose: string;
+  startsOn: string;
+  endsOn: string | null;
+  times: string[];
+  notes: string | null;
+};
+
 /* ---------- Eventos de la agenda ---------- */
 
 export const EVENT_KINDS = ['vet', 'vaccine', 'deworming', 'note', 'task'] as const;

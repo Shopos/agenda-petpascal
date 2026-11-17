@@ -5,11 +5,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { EventCard } from '@/components/event-card';
+import { MedicationCard } from '@/components/medication-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { markEventDone } from '@/db/events';
+import { medicationsOnDay } from '@/db/medications';
 import { usePets } from '@/hooks/use-pets';
 import { useTodayEvents } from '@/hooks/use-events';
+import { useActiveMedications } from '@/hooks/use-medications';
+import { todayISO } from '@/lib/dates';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { PetEvent } from '@/types';
@@ -26,7 +30,11 @@ export default function TodayScreen() {
   const petNames: Record<string, string> = {};
   for (const pet of pets) petNames[pet.id] = pet.name;
 
-  const empty = overdue.length === 0 && today.length === 0 && upcoming.length === 0;
+  const medications = useActiveMedications();
+  const todaysMedications = medicationsOnDay(medications, todayISO());
+
+  const empty =
+    overdue.length === 0 && today.length === 0 && upcoming.length === 0 && todaysMedications.length === 0;
 
   function toggleDone(eventId: string) {
     try {
@@ -72,7 +80,7 @@ export default function TodayScreen() {
             <Card style={styles.emptyCard}>
               <ThemedText type="subtitle">🎉 Nada pendiente</ThemedText>
               <ThemedText themeColor="textSecondary">
-                No hay vencidos, ni eventos hoy, ni en los próximos 7 días.
+                No hay vencidos, ni eventos hoy, ni en los próximos 7 días, ni medicación activa hoy.
               </ThemedText>
               <Button
                 label="Añadir evento"
@@ -90,6 +98,21 @@ export default function TodayScreen() {
           {renderSection('Vencidos', overdue)}
           {renderSection('Hoy', today)}
           {renderSection('Próximos 7 días', upcoming)}
+
+          {todaysMedications.length > 0 && (
+            <ThemedView style={styles.section}>
+              <ThemedText type="smallBold" themeColor="textSecondary">
+                Medicación de hoy ({todaysMedications.length})
+              </ThemedText>
+              {todaysMedications.map((medication) => (
+                <MedicationCard
+                  key={medication.id}
+                  medication={medication}
+                  petName={pets.length > 1 ? petNames[medication.petId] : undefined}
+                />
+              ))}
+            </ThemedView>
+          )}
 
           {!empty && (
             <Button

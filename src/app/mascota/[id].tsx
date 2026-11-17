@@ -7,6 +7,7 @@ import { Alert, FlatList, Pressable, StyleSheet } from 'react-native';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { EventCard } from '@/components/event-card';
+import { MedicationSection } from '@/components/medication-section';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { WeightSection } from '@/components/weight-section';
@@ -14,6 +15,7 @@ import { markEventDone } from '@/db/events';
 import { useTheme } from '@/hooks/use-theme';
 import { usePet } from '@/hooks/use-pets';
 import { usePetEvents } from '@/hooks/use-events';
+import { usePetMedications } from '@/hooks/use-medications';
 import { usePetWeights } from '@/hooks/use-weights';
 import { formatAge } from '@/lib/dates';
 import {
@@ -33,6 +35,7 @@ export default function PetDetailScreen() {
   const colors = useTheme();
   const { events, refresh } = usePetEvents(id);
   const { weights, refresh: refreshWeights } = usePetWeights(id);
+  const { medications } = usePetMedications(id);
   const [filter, setFilter] = useState<EventKind | 'all'>('all');
 
   if (!pet) {
@@ -107,6 +110,9 @@ export default function PetDetailScreen() {
 
             {/* Peso (dato casual: registro manual, sin recordatorios) */}
             <WeightSection petId={pet.id} weights={weights} refresh={refreshWeights} />
+
+            {/* Medicación pautada (ayuda ligera, sin seguimiento de tomas) */}
+            <MedicationSection petId={pet.id} medications={medications} />
 
             {/* Acciones */}
             <Button
