@@ -44,6 +44,24 @@ export const SPECIES_EMOJI: Record<Species, string> = {
   otro: '🐾',
 };
 
+/* ---------- Pesos ---------- */
+
+export type Weight = {
+  id: string;
+  petId: string;
+  /** 'YYYY-MM-DD' (dato casual: sin hora). */
+  measuredAt: string;
+  kg: number;
+  note: string | null;
+};
+
+export type WeightInput = {
+  petId: string;
+  measuredAt: string;
+  kg: number;
+  note: string | null;
+};
+
 /* ---------- Eventos de la agenda ---------- */
 
 export const EVENT_KINDS = ['vet', 'vaccine', 'deworming', 'note', 'task'] as const;

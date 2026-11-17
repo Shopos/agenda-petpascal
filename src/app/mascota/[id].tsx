@@ -9,10 +9,12 @@ import { Chip } from '@/components/chip';
 import { EventCard } from '@/components/event-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { WeightSection } from '@/components/weight-section';
 import { markEventDone } from '@/db/events';
 import { useTheme } from '@/hooks/use-theme';
 import { usePet } from '@/hooks/use-pets';
 import { usePetEvents } from '@/hooks/use-events';
+import { usePetWeights } from '@/hooks/use-weights';
 import { formatAge } from '@/lib/dates';
 import {
   EVENT_KINDS,
@@ -30,6 +32,7 @@ export default function PetDetailScreen() {
   const router = useRouter();
   const colors = useTheme();
   const { events, refresh } = usePetEvents(id);
+  const { weights, refresh: refreshWeights } = usePetWeights(id);
   const [filter, setFilter] = useState<EventKind | 'all'>('all');
 
   if (!pet) {
@@ -101,6 +104,9 @@ export default function PetDetailScreen() {
                 {pet.notes}
               </ThemedText>
             )}
+
+            {/* Peso (dato casual: registro manual, sin recordatorios) */}
+            <WeightSection petId={pet.id} weights={weights} refresh={refreshWeights} />
 
             {/* Acciones */}
             <Button
