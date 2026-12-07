@@ -1,56 +1,80 @@
-# Welcome to your Expo app 👋
+# Agenda PET
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App móvil local-first para llevar la agenda de tus mascotas: eventos, pesos y
+medicación pautada, con resumen diario y avisos locales. No hay backend ni
+sincronización: los datos viven solo en el dispositivo.
 
-## Get started
+Paquete Android: `com.shipuapp.pascalnote`.
 
-1. Install dependencies
+## Funciones
 
-   ```bash
-   npm install
-   ```
+- **Mascotas**: alta, edición y borrado (con foto opcional).
+- **Eventos**: vacunas, revisiones, peluquería, etc., con recurrencia y costo.
+- **Pesos**: historial y gráfica por mascota.
+- **Medicación**: pautas con horas fijas y avisos locales.
+- **Agenda**: vencidos, hoy, próximos 7 días y medicación del día.
+- **Ajustes**: permisos de notificaciones, alarmas exactas, hora del resumen
+  diario, aviso de prueba a 12 s y contadores de datos.
+- **Copia de seguridad JSON**: exportar y restaurar todos los datos.
 
-2. Start the app
+## Copia de seguridad
 
-   ```bash
-   npx expo start
-   ```
+Desde **Ajustes → Copia de seguridad**:
 
-In the output, you'll find options to open the app in a
+- **Exportar**: genera un archivo `agenda-pet-AAAA-MM-DD.json` y abre el
+  selector del sistema para guardarlo o compartirlo.
+- **Restaurar**: elige un archivo JSON validado por la app. La restauración
+  **reemplaza todos los datos actuales** (tras confirmación) e invalida los
+  avisos para reprogramarlos desde la copia restaurada.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+Detalles importantes:
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+- La copia incluye mascotas, eventos, pesos, medicación y ajustes.
+- **No incluye fotos**: al restaurar, las mascotas quedan sin imagen.
+- Se rechazan archivos con formato desconocido o con un esquema más nuevo que
+  el de la app instalada.
+- Tamaño máximo del archivo: 5 MB.
+- Desinstalar la app borra la base de datos local. Guarda una copia fuera del
+  móvil si quieres conservar los datos.
 
-## Get a fresh project
+La copia está disponible en Android e iOS; en web la app muestra un aviso de
+que no está disponible.
 
-When you're ready, run:
+## Desarrollo
 
 ```bash
-npm run reset-project
+npm install
+npx expo start        # servidor de desarrollo
+npx expo lint         # lint
+npx tsc --noEmit      # comprobación de tipos
+npm test              # pruebas unitarias (vitest)
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Rutas en `src/app/` (Expo Router). La lógica de datos está en `src/db/` y los
+helpers puros en `src/lib/`.
 
-### Other setup steps
+## Build local de Android (sin EAS)
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+El APK se genera en este equipo; no hace falta cuenta de Expo ni EAS.
 
-## Learn more
+1. Instalar el SDK de Android (cmdline-tools, `platform-tools`, `platforms;android-37.0`,
+   `build-tools;36.0.0`, `build-tools;37.0.0`, `ndk;27.1.12297006`, `cmake;3.22.1`) y definir
+   `ANDROID_HOME`. El script crea el alias `platforms/android-37` si hace falta.
+   También necesita un JDK completo con `javac` (usa `/usr/lib/jvm/java-17-openjdk-amd64`
+   si el `JAVA_HOME` del sistema no lo incluye).
+2. Ejecutar:
 
-To learn more about developing your project with Expo, look at the following resources:
+   ```bash
+   ./scripts/build-apk.sh
+   ```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+   El script genera `android/` si no existe, crea un keystore en `~/.android-keys/`
+   (guarda ese directorio y las contraseñas), compila solo `arm64-v8a` y deja el
+   APK en `dist/agenda-pet-<version>.apk`.
 
-## Join the community
+3. Instalar el APK en el móvil (permitir «fuentes desconocidas») y conceder
+   notificaciones, alarmas exactas y batería sin restricciones.
 
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Para actualizar, ejecuta el script otra vez con la misma clave y aumenta
+`expo.version`/`android.versionCode` en `app.json`. Desinstalar la app borra la
+base de datos local.

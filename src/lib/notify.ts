@@ -71,7 +71,7 @@ export async function getExactAlarmState(): Promise<NotificationPermissionState>
     if (settings.granted) return 'granted';
     return settings.canAskAgain ? 'undetermined' : 'denied';
   } catch {
-    // Expo Go no declara SCHEDULE_EXACT_ALARM: sin el build beta no se puede.
+    // Sin el APK local no hay permiso de alarmas exactas declarado.
     return 'denied';
   }
 }
@@ -97,7 +97,8 @@ interface DesiredDose {
  * Reconstruye TODAS las alarmas de medicación desde la BD.
  * Cancela lo nuestro que ya no corresponde y programa lo que falta.
  */
-export async function rebuildMedicationNotifications(): Promise<void> {  if (!getBoolSetting('medication_alarms', true)) {
+export async function rebuildMedicationNotifications(): Promise<void> {
+  if (!getBoolSetting('medication_alarms', true)) {
     await cancelAllMedicationNotifications();
     return;
   }
@@ -148,7 +149,12 @@ export async function rebuildMedicationNotifications(): Promise<void> {  if (!ge
       content: {
         title: alert.title,
         body: alert.body,
-        data: { type: 'medication', medicationId: dose.medicationId, petId: dose.petId },
+        data: {
+          type: 'medication',
+          medicationId: dose.medicationId,
+          petId: dose.petId,
+          url: `/mascota/${dose.petId}`,
+        },
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
@@ -209,16 +215,63 @@ function triggerKey(request: Notifications.NotificationRequest): string {
   return `${data?.medicationId ?? ''}|${day}T${time}`;
 }
 
-/** Notificación de prueba (inmediata) para verificar canal y sonido. */
-export async function scheduleTestNotification(petName: string): Promise<void> {
+/**
+ * Notificación de prueba para verificar canal, sonido y deep link. Se programa
+ * con 12 s para poder cerrar la app y comprobar el aviso en segundo plano.
+ */
+export async function scheduleTestNotification(petName: string, petId?: string): Promise<void> {
   await Notifications.scheduleNotificationAsync({
     content: {
       title: `💊 Prueba de aviso · ${petName}`,
-      body: 'Así se verá un aviso de medicación.',
-      data: { type: 'test' },
+      body: 'Cierra la app: llegará en unos segundos. Tócala para abrir el detalle.',
+      data: { type: 'test', url: petId ? `/mascota/${petId}` : '/' },
     },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 2, channelId: MEDICATION_CHANNEL },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+      seconds: 12,
+      channelId: MEDICATION_CHANNEL,
+    },
   });
+}
+
+/** Resumen de lo programado, para poder verificar los avisos desde Ajustes. */
+export async function getScheduledNotificationsInfo(): Promise<{
+  count: number;
+  next: string | null;
+}> {
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  const ours = scheduled.filter((request) => {
+    const type = (request.content.data as { type?: string } | undefined)?.type;
+    return type === 'medication' || type === 'summary' || type === 'test';
+  });
+  if (ours.length === 0) return { count: 0, next: null };
+
+  const dated = ours
+    .map((request) => ({ title: request.content.title ?? 'Aviso', date: triggerDate(request) }))
+    .filter((item): item is { title: string; date: Date } => item.date != null)
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
+
+  const first = dated[0] ?? { title: ours[0].content.title ?? 'Aviso', date: new Date() };
+  return {
+    count: ours.length,
+    next: `${first.title} · ${formatLocalTime(first.date)}`,
+  };
+}
+
+/** Fecha efectiva de un trigger de fecha o intervalo. */
+function triggerDate(request: Notifications.NotificationRequest): Date | null {
+  const trigger = request.trigger as
+    | { date?: number | Date; seconds?: number }
+    | null
+    | undefined;
+  if (trigger?.date != null) return new Date(trigger.date);
+  if (trigger?.seconds != null) return new Date(Date.now() + trigger.seconds * 1000);
+  return null;
+}
+
+function formatLocalTime(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 /* ---------- Resumen diario ---------- */

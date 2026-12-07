@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Mascotas",
+    "name": "Agenda PET",
     "slug": "mascotasApp",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -11,6 +11,11 @@
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "com.shipuapp.pascalnote",
+      "versionCode": 1,
+      "permissions": [
+        "SCHEDULE_EXACT_ALARM"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
