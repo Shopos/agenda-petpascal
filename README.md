@@ -31,10 +31,21 @@ toma de medicación ni perder el hilo de cuándo toca la próxima vacuna.
 ## Capturas
 
 <!-- TODO: agregar capturas en docs/screenshots/ (01-hoy.png, 02-mascotas.png, 03-detalle.png, 04-medicacion.png, 05-ajustes.png) -->
+Vista principal, dentro de esta vista se ven las principales actividades a tener en cuenta por una mascota, desde visitas agendadas, medicaciones, y otros eventos 
 
-| Hoy | Mascotas | Detalle |
-|:---:|:---:|:---:|
-| _pendiente_ | _pendiente_ | _pendiente_ |
+ ![Hoy](docs/screenshots/Screenshot_2026-12-14-16-29-23-924_com.shipuapp.pascalnote.png) 
+
+Cada mascota que agregas a la agenda tiene su propio ambiente donde se puede controlar su peso histórico como también gestionar sus eventos
+
+![mascota](docs/screenshots/Screenshot_2026-12-14-16-09-30-314_com.shipuapp.pascalnote.png)
+
+Los eventos a agregar varían a la hora de describirlos, mientras las vacunas y desparasitaciones pueden ser periódicas, las visitas a veterinario y notas pueden ser definidas para un simple aviso
+![eventos](docs/screenshots/Screenshot_2026-12-14-16-09-19-808_com.shipuapp.pascalnote.png)
+En este caso la vacuna al ser anual, una vez marcada como hecha, la siguiente se asigna para el mismo día pero en el periodo esperado, en este caso 1 año
+![eventosP](docs/screenshots/Screenshot_2026-12-14-16-24-40-603_com.shipuapp.pascalnote.png)
+
+Al estar pensado como una app local y de almacenamiento directo, la forma de preservar la información y respaldar viene definida con el uso de JSON. Sin embargo las imágenes de la mascota como las usadas en su perfil no pueden ser guardadas. Para acceder a estas, se debe ingresar a la ventana de configuraciones.
+![json](docs/screenshots/Screenshot_2026-12-14-16-09-40-374_com.shipuapp.pascalnote.png)
 
 ## Funciones
 
