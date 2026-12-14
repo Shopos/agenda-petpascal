@@ -30,41 +30,11 @@ toma de medicación ni perder el hilo de cuándo toca la próxima vacuna.
 
 ## Capturas
 
-<!-- Reemplaza este bloque cuando tengas las capturas reales. -->
+<!-- TODO: agregar capturas en docs/screenshots/ (01-hoy.png, 02-mascotas.png, 03-detalle.png, 04-medicacion.png, 05-ajustes.png) -->
 
 | Hoy | Mascotas | Detalle |
 |:---:|:---:|:---:|
 | _pendiente_ | _pendiente_ | _pendiente_ |
-
-<details>
-<summary>Cómo agregar las capturas (desde GitHub o local)</summary>
-
-1. Toma capturas en el móvil (recomendado: modo claro, mismo dispositivo).
-2. Nómbralas así dentro de `docs/screenshots/`:
-   - `01-hoy.png`
-   - `02-mascotas.png`
-   - `03-detalle.png`
-   - `04-medicacion.png`
-   - `05-ajustes.png`
-3. Súbelas a GitHub:
-   - **Web:** entra a `docs/screenshots/` en el repo → **Add file → Upload files** → commit.
-   - **Local:** copia los archivos a `docs/screenshots/` y luego:
-     ```bash
-     git add docs/screenshots/*.png
-     git commit -m "docs: agregar capturas de la app"
-     git push
-     ```
-4. Edita este README y reemplaza la tabla por:
-
-   | Hoy | Mascotas | Detalle |
-   |:---:|:---:|:---:|
-   | ![Hoy](docs/screenshots/01-hoy.png) | ![Mascotas](docs/screenshots/02-mascotas.png) | ![Detalle](docs/screenshots/03-detalle.png) |
-
-   | Medicación | Ajustes |
-   |:---:|:---:|
-   | ![Medicación](docs/screenshots/04-medicacion.png) | ![Ajustes](docs/screenshots/05-ajustes.png) |
-
-</details>
 
 ## Funciones
 
