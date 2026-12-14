@@ -31,6 +31,8 @@ export const SUMMARY_CHANNEL = 'resumen';
 
 /** Ventana de programación: suficiente y acotada para no acumular alarmas. */
 const WINDOW_DAYS = 30;
+/** Tope de alarmas de medicación para no superar el límite práctico de Android. */
+const MAX_MEDICATION_ALARMS = 400;
 
 export type NotificationPermissionState = 'granted' | 'denied' | 'undetermined';
 
@@ -114,19 +116,31 @@ export async function rebuildMedicationNotifications(): Promise<void> {
   const medications = listActiveMedications();
   const medicationById = new Map(medications.map((m) => [m.id, m]));
 
-  const desired = new Map<string, DesiredDose>();
+  const desiredAll: { key: string; dose: DesiredDose }[] = [];
   for (const medication of medications) {
     for (const dose of expandMedicationTimes(medication, from, to)) {
       // Lo que quedó en el pasado no se programa.
       if (dose.scheduledAt <= nowLocal) continue;
-      desired.set(`${dose.medicationId}|${dose.scheduledAt}`, {
-        medicationId: dose.medicationId,
-        scheduledAt: dose.scheduledAt,
-        petId: medication.petId,
-        time: dose.scheduledAt.slice(11, 16),
+      desiredAll.push({
+        key: `${dose.medicationId}|${dose.scheduledAt}`,
+        dose: {
+          medicationId: dose.medicationId,
+          scheduledAt: dose.scheduledAt,
+          petId: medication.petId,
+          time: dose.scheduledAt.slice(11, 16),
+        },
       });
     }
   }
+
+  desiredAll.sort((a, b) => a.dose.scheduledAt.localeCompare(b.dose.scheduledAt) || a.key.localeCompare(b.key));
+  const trimmed = desiredAll.length > MAX_MEDICATION_ALARMS;
+  if (trimmed) {
+    console.warn(
+      `Avisos de medicación recortados: ${desiredAll.length} dosis, se programan las ${MAX_MEDICATION_ALARMS} más próximas.`,
+    );
+  }
+  const desired = new Map(desiredAll.slice(0, MAX_MEDICATION_ALARMS).map((item) => [item.key, item.dose]));
 
   // Lo nuestro en el sistema, identificado por el data marcado.
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();

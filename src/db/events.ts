@@ -2,6 +2,7 @@ import * as Crypto from 'expo-crypto';
 
 import { db } from './client';
 import { datePart, shiftMonths, todayISO } from '@/lib/dates';
+import { assertCost, assertEventDateTime, assertEventKind, assertNonEmptyText, assertRecurrence } from './validation';
 import type { EventKind, PetEvent, PetEventInput, Recurrence } from '@/types';
 
 /**
@@ -13,7 +14,7 @@ import type { EventKind, PetEvent, PetEventInput, Recurrence } from '@/types';
  * fechas reales y es trivial de exportar/auditar.
  */
 
-const PENDING = `deleted_at IS NULL AND done_at IS NULL`;
+const PENDING = `e.deleted_at IS NULL AND e.done_at IS NULL AND p.deleted_at IS NULL`;
 const RECURRENCE_MONTHS: Record<Recurrence, number> = { '3M': 3, '6M': 6, '12M': 12 };
 
 interface EventRow {
@@ -43,15 +44,28 @@ function toEvent(row: EventRow): PetEvent {
   };
 }
 
+function normalizeEventInput(input: PetEventInput) {
+  return {
+    petId: input.petId,
+    kind: assertEventKind(input.kind),
+    title: assertNonEmptyText(input.title, 'El título'),
+    startsAt: assertEventDateTime(input.startsAt),
+    recurrence: assertRecurrence(input.recurrence),
+    notes: input.notes?.trim() || null,
+    cost: assertCost(input.cost),
+  };
+}
+
 /* ---------- Consultas de agenda ---------- */
 
 /** Pendientes con fecha anterior a `day` (inclusive negativo: estrictamente antes). */
 export function listOverdueEvents(day: string): PetEvent[] {
   return db
     .getAllSync<EventRow>(
-      `SELECT * FROM events
-       WHERE ${PENDING} AND substr(starts_at, 1, 10) < ?
-       ORDER BY starts_at ASC`,
+      `SELECT e.* FROM events e
+       JOIN pets p ON p.id = e.pet_id
+       WHERE ${PENDING} AND substr(e.starts_at, 1, 10) < ?
+       ORDER BY e.starts_at ASC`,
       day,
     )
     .map(toEvent);
@@ -60,9 +74,10 @@ export function listOverdueEvents(day: string): PetEvent[] {
 export function listEventsOnDay(day: string): PetEvent[] {
   return db
     .getAllSync<EventRow>(
-      `SELECT * FROM events
-       WHERE ${PENDING} AND substr(starts_at, 1, 10) = ?
-       ORDER BY starts_at ASC`,
+      `SELECT e.* FROM events e
+       JOIN pets p ON p.id = e.pet_id
+       WHERE ${PENDING} AND substr(e.starts_at, 1, 10) = ?
+       ORDER BY e.starts_at ASC`,
       day,
     )
     .map(toEvent);
@@ -72,10 +87,11 @@ export function listEventsOnDay(day: string): PetEvent[] {
 export function listUpcomingEvents(fromDay: string, toDay: string): PetEvent[] {
   return db
     .getAllSync<EventRow>(
-      `SELECT * FROM events
+      `SELECT e.* FROM events e
+       JOIN pets p ON p.id = e.pet_id
        WHERE ${PENDING}
-         AND substr(starts_at, 1, 10) >= ? AND substr(starts_at, 1, 10) <= ?
-       ORDER BY starts_at ASC`,
+         AND substr(e.starts_at, 1, 10) >= ? AND substr(e.starts_at, 1, 10) <= ?
+       ORDER BY e.starts_at ASC`,
       fromDay,
       toDay,
     )
@@ -100,9 +116,10 @@ export function listEventsForPet(petId: string, kind?: EventKind): PetEvent[] {
 export function nextEventsPerPet(): Record<string, PetEvent> {
   const rows = db.getAllSync<EventRow>(
     `SELECT * FROM (
-       SELECT *, ROW_NUMBER() OVER (PARTITION BY pet_id ORDER BY starts_at ASC) AS rn
-       FROM events
-       WHERE ${PENDING} AND substr(starts_at, 1, 10) >= ?
+       SELECT e.*, ROW_NUMBER() OVER (PARTITION BY e.pet_id ORDER BY e.starts_at ASC) AS rn
+       FROM events e
+       JOIN pets p ON p.id = e.pet_id
+       WHERE ${PENDING} AND substr(e.starts_at, 1, 10) >= ?
      ) WHERE rn = 1`,
     todayISO(),
   );
@@ -122,6 +139,7 @@ export function getEvent(id: string): PetEvent | null {
 }
 
 export function createEvent(input: PetEventInput): PetEvent {
+  const data = normalizeEventInput(input);
   const now = new Date().toISOString();
   const id = Crypto.randomUUID();
   db.runSync(
@@ -130,13 +148,13 @@ export function createEvent(input: PetEventInput): PetEvent {
         done_at, created_at, updated_at, deleted_at)
      VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, NULL, ?, ?, NULL)`,
     id,
-    input.petId,
-    input.kind,
-    input.title.trim(),
-    input.startsAt,
-    input.recurrence,
-    input.notes,
-    input.cost,
+    data.petId,
+    data.kind,
+    data.title,
+    data.startsAt,
+    data.recurrence,
+    data.notes,
+    data.cost,
     now,
     now,
   );
@@ -144,18 +162,19 @@ export function createEvent(input: PetEventInput): PetEvent {
 }
 
 export function updateEvent(id: string, input: PetEventInput): PetEvent | null {
+  const data = normalizeEventInput(input);
   const updated = db.runSync(
     `UPDATE events
        SET pet_id = ?, kind = ?, title = ?, starts_at = ?, recurrence = ?,
            notes = ?, cost = ?, updated_at = ?
      WHERE id = ? AND deleted_at IS NULL`,
-    input.petId,
-    input.kind,
-    input.title.trim(),
-    input.startsAt,
-    input.recurrence,
-    input.notes,
-    input.cost,
+    data.petId,
+    data.kind,
+    data.title,
+    data.startsAt,
+    data.recurrence,
+    data.notes,
+    data.cost,
     new Date().toISOString(),
     id,
   );
@@ -175,7 +194,10 @@ export function softDeleteEvent(id: string): boolean {
 
 export function countEvents(): number {
   const row = db.getFirstSync<{ n: number }>(
-    'SELECT COUNT(*) AS n FROM events WHERE deleted_at IS NULL',
+    `SELECT COUNT(*) AS n
+     FROM events e
+     JOIN pets p ON p.id = e.pet_id
+     WHERE e.deleted_at IS NULL AND p.deleted_at IS NULL`,
   );
   return row?.n ?? 0;
 }
@@ -188,36 +210,49 @@ export type MarkDoneResult = { done: PetEvent; next: PetEvent | null };
  * Marca el evento como hecho. Si tiene recurrencia, crea la siguiente
  * ocurrencia desplazando la fecha original; si esa fecha ya quedó en el
  * pasado (p. ej. se completa con retraso), se adelanta hasta el futuro.
+ * Todo ocurre en una transacción: o se completa y se crea la siguiente, o no.
  */
 export function markEventDone(id: string): MarkDoneResult | null {
   const event = getEvent(id);
   if (!event || event.doneAt) return null;
 
   const now = new Date().toISOString();
-  db.runSync(
-    'UPDATE events SET done_at = ?, updated_at = ? WHERE id = ?',
-    now,
-    now,
-    id,
-  );
-
   let next: PetEvent | null = null;
-  if (event.recurrence) {
-    const months = RECURRENCE_MONTHS[event.recurrence];
-    let nextStartsAt = shiftMonths(event.startsAt, months);
-    while (datePart(nextStartsAt) < todayISO()) {
-      nextStartsAt = shiftMonths(nextStartsAt, months);
+
+  db.withTransactionSync(() => {
+    db.runSync(
+      'UPDATE events SET done_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL AND done_at IS NULL',
+      now,
+      now,
+      id,
+    );
+
+    if (event.recurrence) {
+      const months = RECURRENCE_MONTHS[event.recurrence];
+      let nextStartsAt = shiftMonths(event.startsAt, months);
+      while (datePart(nextStartsAt) < todayISO()) {
+        nextStartsAt = shiftMonths(nextStartsAt, months);
+      }
+      const nextId = Crypto.randomUUID();
+      const nextNow = new Date().toISOString();
+      db.runSync(
+        `INSERT INTO events
+           (id, pet_id, kind, title, starts_at, ends_at, recurrence, notes, cost,
+            done_at, created_at, updated_at, deleted_at)
+         VALUES (?, ?, ?, ?, ?, NULL, ?, NULL, NULL, NULL, ?, ?, NULL)`,
+        nextId,
+        event.petId,
+        event.kind,
+        event.title,
+        nextStartsAt,
+        event.recurrence,
+        nextNow,
+        nextNow,
+      );
+      const row = db.getFirstSync<EventRow>('SELECT * FROM events WHERE id = ?', nextId);
+      next = row ? toEvent(row) : null;
     }
-    next = createEvent({
-      petId: event.petId,
-      kind: event.kind,
-      title: event.title,
-      startsAt: nextStartsAt,
-      recurrence: event.recurrence,
-      notes: null,
-      cost: null,
-    });
-  }
+  });
 
   return { done: { ...event, doneAt: now }, next };
 }

@@ -68,8 +68,14 @@ for tools in 36.0.0 37.0.0; do
 done
 
 cd "$ROOT"
+if [ "${1:-}" = "--clean" ] || [ "${CLEAN:-0}" = "1" ]; then
+  echo "Limpiando android/ para regenerar proyecto nativo..."
+  rm -rf android
+fi
 if [ ! -d android ]; then
   npx expo prebuild --platform android
+else
+  echo "Usando android/ existente (usa --clean o CLEAN=1 para regenerar iconos/config nativa)."
 fi
 
 VERSION="$(node -p "require('./app.json').expo.version")"

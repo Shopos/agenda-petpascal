@@ -108,7 +108,9 @@ export function PetForm({
       {/* Foto */}
       <ThemedView style={styles.photoRow}>
         <Pressable
-          onPress={shownPhotoUri ? undefined : pickPhoto}
+          accessibilityRole="button"
+          accessibilityLabel={shownPhotoUri ? 'Cambiar foto de la mascota' : 'Añadir foto de la mascota'}
+          onPress={pickPhoto}
           style={[styles.avatar, { backgroundColor: colors.backgroundElement }]}>
           {shownPhotoUri ? (
             <Image source={{ uri: shownPhotoUri }} style={styles.avatarImage} contentFit="cover" />
@@ -117,13 +119,21 @@ export function PetForm({
           )}
         </Pressable>
         <ThemedView style={styles.photoActions}>
-          <Pressable style={styles.linkButton} onPress={pickPhoto}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={shownPhotoUri ? 'Cambiar foto' : 'Añadir foto'}
+            style={styles.linkButton}
+            onPress={pickPhoto}>
             <ThemedText type="linkPrimary">
               {shownPhotoUri ? 'Cambiar foto' : 'Añadir foto'}
             </ThemedText>
           </Pressable>
           {shownPhotoUri && (
-            <Pressable style={styles.linkButton} onPress={clearPhoto}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Quitar foto"
+              style={styles.linkButton}
+              onPress={clearPhoto}>
               <ThemedText type="linkPrimary" themeColor="textSecondary">
                 Quitar foto
               </ThemedText>

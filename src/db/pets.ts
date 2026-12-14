@@ -1,7 +1,9 @@
 import * as Crypto from 'expo-crypto';
 
 import { db } from './client';
-import type { Pet, PetInput, Sex, Species } from '@/types';
+import { normalizeStoredPhotoUri, resolvePhotoUri } from '@/lib/photos';
+import { assertNonEmptyText, assertOptionalDay, assertSex, assertSpecies } from './validation';
+import type { Pet, PetInput } from '@/types';
 
 /**
  * Repositorio de mascotas. Solo SQL tipado; sin lógica de UI ni de ficheros.
@@ -27,12 +29,24 @@ function toPet(row: PetRow): Pet {
   return {
     id: row.id,
     name: row.name,
-    species: row.species as Species,
+    species: assertSpecies(row.species),
     breed: row.breed,
     birthdate: row.birthdate,
-    sex: (row.sex as Sex | null) ?? null,
-    photoUri: row.photo_uri,
+    sex: assertSex(row.sex),
+    photoUri: resolvePhotoUri(row.photo_uri),
     notes: row.notes,
+  };
+}
+
+function normalizePetInput(input: PetInput) {
+  return {
+    name: assertNonEmptyText(input.name, 'El nombre'),
+    species: assertSpecies(input.species),
+    breed: input.breed?.trim() || null,
+    birthdate: assertOptionalDay(input.birthdate, 'La fecha de nacimiento'),
+    sex: assertSex(input.sex),
+    photoUri: normalizeStoredPhotoUri(input.photoUri),
+    notes: input.notes?.trim() || null,
   };
 }
 
@@ -60,6 +74,7 @@ export function getPet(id: string): Pet | null {
 }
 
 export function createPet(input: PetInput): Pet {
+  const data = normalizePetInput(input);
   const now = new Date().toISOString();
   const id = Crypto.randomUUID();
   db.runSync(
@@ -67,13 +82,13 @@ export function createPet(input: PetInput): Pet {
        (id, name, species, breed, birthdate, sex, photo_uri, notes, created_at, updated_at, deleted_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)`,
     id,
-    input.name.trim(),
-    input.species,
-    input.breed,
-    input.birthdate,
-    input.sex,
-    input.photoUri,
-    input.notes,
+    data.name,
+    data.species,
+    data.breed,
+    data.birthdate,
+    data.sex,
+    data.photoUri,
+    data.notes,
     now,
     now,
   );
@@ -81,18 +96,19 @@ export function createPet(input: PetInput): Pet {
 }
 
 export function updatePet(id: string, input: PetInput): Pet | null {
+  const data = normalizePetInput(input);
   const updated = db.runSync(
     `UPDATE pets
        SET name = ?, species = ?, breed = ?, birthdate = ?, sex = ?,
            photo_uri = ?, notes = ?, updated_at = ?
      WHERE id = ? AND deleted_at IS NULL`,
-    input.name.trim(),
-    input.species,
-    input.breed,
-    input.birthdate,
-    input.sex,
-    input.photoUri,
-    input.notes,
+    data.name,
+    data.species,
+    data.breed,
+    data.birthdate,
+    data.sex,
+    data.photoUri,
+    data.notes,
     new Date().toISOString(),
     id,
   );
@@ -100,13 +116,35 @@ export function updatePet(id: string, input: PetInput): Pet | null {
 }
 
 /**
- * Marca la mascota como eliminada y devuelve la fila previa
- * (el llamador se encarga de limpiar la foto si procede).
+ * Borrado lógico de la mascota y sus datos asociados, en una sola transacción.
+ * Devuelve la mascota previa (con URI de foto resuelta) para que el llamador
+ * pueda borrar el archivo después de confirmar la transacción.
  */
 export function softDeletePet(id: string): Pet | null {
   const pet = getPet(id);
   if (!pet) return null;
   const now = new Date().toISOString();
-  db.runSync('UPDATE pets SET deleted_at = ?, updated_at = ? WHERE id = ?', now, now, id);
+  db.withTransactionSync(() => {
+    db.runSync(
+      'UPDATE pets SET deleted_at = ?, updated_at = ?, photo_uri = NULL WHERE id = ? AND deleted_at IS NULL',
+      now,
+      now,
+      id,
+    );
+    db.runSync(
+      'UPDATE events SET deleted_at = ?, updated_at = ? WHERE pet_id = ? AND deleted_at IS NULL',
+      now,
+      now,
+      id,
+    );
+    db.runSync(
+      'UPDATE medications SET deleted_at = ?, updated_at = ? WHERE pet_id = ? AND deleted_at IS NULL',
+      now,
+      now,
+      id,
+    );
+    // weights no tiene deleted_at: borrado físico.
+    db.runSync('DELETE FROM weights WHERE pet_id = ?', id);
+  });
   return pet;
 }

@@ -273,6 +273,9 @@ export default function SettingsScreen() {
           value={medicationAlarms}
           onChange={toggleMedicationAlarms}
         />
+        <ThemedText type="small" themeColor="textSecondary">
+          Se programan las dosis más próximas (máx. 400). Al abrir la app se recalculan.
+        </ThemedText>
 
         <SwitchRow
           label="Resumen diario"
@@ -395,7 +398,7 @@ export default function SettingsScreen() {
       </ThemedView>
 
       <ThemedText type="small" themeColor="textSecondary">
-        Agenda PET v{Constants.expoConfig?.version ?? '?'} · Fase 3
+        Agenda PET v{Constants.expoConfig?.version ?? '?'}
       </ThemedText>
     </ScrollView>
     </ThemedView>

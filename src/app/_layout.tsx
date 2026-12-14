@@ -4,6 +4,7 @@ import * as Notifications from 'expo-notifications';
 import { useEffect } from 'react';
 import { Text, View, useColorScheme } from 'react-native';
 
+import { Colors } from '@/constants/theme';
 import { migrateIfNeeded } from '@/db/migrations';
 import {
   ensureNotificationChannels,
@@ -102,16 +103,17 @@ export default function RootLayout() {
   // El navegador de Stack pinta el fondo detrás de las pantallas durante las
   // transiciones: con el tema por defecto (blanco) se ve un destello al
   // navegar. Se alinea con la paleta de la app.
+  const palette = colorScheme === 'dark' ? Colors.dark : Colors.light;
   const base = colorScheme === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = {
     ...base,
     colors: {
       ...base.colors,
-      background: colorScheme === 'dark' ? '#141513' : '#FAF9F5',
-      card: colorScheme === 'dark' ? '#141513' : '#FAF9F5',
-      text: colorScheme === 'dark' ? '#F4F3EE' : '#1D1C18',
-      border: colorScheme === 'dark' ? '#212321' : '#F0EEE6',
-      primary: colorScheme === 'dark' ? '#6FCB8E' : '#2E6B45',
+      background: palette.background,
+      card: palette.background,
+      text: palette.text,
+      border: palette.backgroundElement,
+      primary: palette.primary,
     },
   };
 

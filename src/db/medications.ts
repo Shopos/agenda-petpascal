@@ -3,6 +3,7 @@ import * as Crypto from 'expo-crypto';
 import { db } from './client';
 import { DAY_RE } from '@/lib/dates';
 import { normalizeMedicationTimes } from '@/lib/medication';
+import { assertDay, assertNonEmptyText, assertOptionalDay } from './validation';
 import type { Medication, MedicationInput } from '@/types';
 
 /**
@@ -49,6 +50,27 @@ function toMedication(row: MedicationRow): Medication {
   };
 }
 
+function normalizeMedicationInput(input: MedicationInput) {
+  const times = normalizeMedicationTimes(input.times);
+  if (!times) {
+    throw new Error('La medicación debe tener entre 1 y 3 horas válidas (HH:mm).');
+  }
+  const startsOn = assertDay(input.startsOn, 'La fecha de inicio');
+  const endsOn = assertOptionalDay(input.endsOn, 'La fecha de fin');
+  if (endsOn && endsOn < startsOn) {
+    throw new Error('La fecha de fin no puede ser anterior al inicio.');
+  }
+  return {
+    petId: input.petId,
+    name: assertNonEmptyText(input.name, 'El nombre del medicamento'),
+    dose: assertNonEmptyText(input.dose, 'La dosis'),
+    startsOn,
+    endsOn,
+    times,
+    notes: input.notes?.trim() || null,
+  };
+}
+
 const COLUMNS = `id, pet_id, name, dose, starts_on, ends_on, times, notes, active`;
 
 /** Pautas de una mascota: activas primero, por inicio más reciente. */
@@ -63,13 +85,16 @@ export function listMedicationsForPet(petId: string): Medication[] {
     .map(toMedication);
 }
 
-/** Todas las pautas activas de todas las mascotas (para «Hoy» y avisos). */
+/** Todas las pautas activas de mascotas activas (para «Hoy» y avisos). */
 export function listActiveMedications(): Medication[] {
   return db
     .getAllSync<MedicationRow>(
-      `SELECT ${COLUMNS} FROM medications
-       WHERE deleted_at IS NULL AND active = 1
-       ORDER BY starts_on ASC`,
+      `SELECT m.id, m.pet_id, m.name, m.dose, m.starts_on, m.ends_on, m.times, m.notes, m.active,
+              m.created_at, m.updated_at, m.deleted_at
+       FROM medications m
+       JOIN pets p ON p.id = m.pet_id
+       WHERE m.deleted_at IS NULL AND m.active = 1 AND p.deleted_at IS NULL
+       ORDER BY m.starts_on ASC`,
     )
     .map(toMedication);
 }
@@ -83,6 +108,7 @@ export function getMedication(id: string): Medication | null {
 }
 
 export function createMedication(input: MedicationInput): Medication {
+  const data = normalizeMedicationInput(input);
   const now = new Date().toISOString();
   const id = Crypto.randomUUID();
   db.runSync(
@@ -90,13 +116,13 @@ export function createMedication(input: MedicationInput): Medication {
        (${COLUMNS}, created_at, updated_at, deleted_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, NULL)`,
     id,
-    input.petId,
-    input.name.trim(),
-    input.dose.trim(),
-    input.startsOn,
-    input.endsOn,
-    JSON.stringify(normalizeMedicationTimes(input.times)),
-    input.notes,
+    data.petId,
+    data.name,
+    data.dose,
+    data.startsOn,
+    data.endsOn,
+    JSON.stringify(data.times),
+    data.notes,
     now,
     now,
   );
@@ -104,16 +130,17 @@ export function createMedication(input: MedicationInput): Medication {
 }
 
 export function updateMedication(id: string, input: MedicationInput): Medication | null {
+  const data = normalizeMedicationInput(input);
   const updated = db.runSync(
     `UPDATE medications
        SET name = ?, dose = ?, starts_on = ?, ends_on = ?, times = ?, notes = ?, updated_at = ?
      WHERE id = ? AND deleted_at IS NULL`,
-    input.name.trim(),
-    input.dose.trim(),
-    input.startsOn,
-    input.endsOn,
-    JSON.stringify(normalizeMedicationTimes(input.times)),
-    input.notes,
+    data.name,
+    data.dose,
+    data.startsOn,
+    data.endsOn,
+    JSON.stringify(data.times),
+    data.notes,
     new Date().toISOString(),
     id,
   );

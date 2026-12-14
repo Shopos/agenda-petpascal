@@ -9,6 +9,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDateInput, formatTimeInput, maskDateInput, maskTimeInput, parseDateInput, parseTimeInput } from '@/lib/date-input';
+import { parseCostInput } from '@/lib/cost';
 import {
   EVENT_KINDS,
   EVENT_KIND_META,
@@ -33,7 +34,6 @@ export type EventFormValues = {
   cost: number | null;
 };
 
-const COST_RE = /^[0-9][0-9.,]*$/;
 
 export function EventForm({
   pets,
@@ -94,10 +94,6 @@ export function EventForm({
       setError('Elige una mascota.');
       return;
     }
-    if (!title.trim() && !meta.defaultTitle) {
-      setError('El título es obligatorio.');
-      return;
-    }
     const parsedDate = parseDateInput(date);
     if (!parsedDate) {
       setError('La fecha debe tener el formato DD/MM/AAAA.');
@@ -108,16 +104,13 @@ export function EventForm({
       setError('La hora debe estar entre 00:00 y 23:59.');
       return;
     }
-    if (cost && !COST_RE.test(cost.trim())) {
-      setError('El costo debe ser un número entero, p. ej. 1500.');
+    const parsedCost = parseCostInput(cost);
+    if (parsedCost === 'invalid') {
+      setError('El costo debe ser un monto entero en pesos (ej. 1500 o 1.500).');
       return;
     }
     setError(null);
     const effectiveTitle = title.trim() || meta.defaultTitle;
-    // '1.500' o '1,500' → 1500 (CLP no usa decimales).
-    const parsedCost = cost.trim()
-      ? Math.round(Number(cost.trim().replace(/[.,]/g, '')))
-      : null;
     onSave({
       petId,
       kind,

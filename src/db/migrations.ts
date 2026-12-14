@@ -79,6 +79,20 @@ const MIGRATIONS: Record<number, string> = {
 
     CREATE INDEX idx_medications_pet_active ON medications(pet_id, active);
   `,
+
+  // Fotos: guardar solo el nombre del archivo (no URI absoluta) y añadir índices
+  // para las consultas de agenda/peso. La normalización es idempotente.
+  4: `
+    UPDATE pets
+    SET photo_uri = substr(photo_uri, instr(photo_uri, 'pet-photos/') + length('pet-photos/'))
+    WHERE photo_uri LIKE '%pet-photos/%';
+
+    CREATE INDEX IF NOT EXISTS idx_events_pet ON events(pet_id, starts_at);
+    CREATE INDEX IF NOT EXISTS idx_events_starts_at ON events(starts_at);
+    CREATE INDEX IF NOT EXISTS idx_events_starts_on ON events(substr(starts_at, 1, 10));
+    CREATE INDEX IF NOT EXISTS idx_events_pending ON events(deleted_at, done_at, starts_at);
+    CREATE INDEX IF NOT EXISTS idx_weights_pet ON weights(pet_id, measured_at);
+  `,
 };
 
 export function latestVersion(): number {

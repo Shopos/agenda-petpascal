@@ -46,12 +46,12 @@ export function shiftMonths(iso: string, months: number): string {
   return time ? `${dateStr}T${time}` : dateStr;
 }
 
-/** 'Hoy', 'Mañana', 'en X días', 'hace X días'… para chips de urgencia. */
 /** ¿Es una fecha válida del dominio ('YYYY-MM-DD' opcionalmente con 'THH:mm')? */
 export function isValidEventDateTime(iso: string): boolean {
   return DAY_RE.test(datePart(iso)) && isValid(parseDate(iso));
 }
 
+/** 'Hoy', 'Mañana', 'en X días', 'hace X días'… para chips de urgencia. */
 export function relativeDayLabel(iso: string): string {
   if (!isValidEventDateTime(iso)) return '';
   const diff = differenceInCalendarDays(parseDate(iso), parseDate(todayISO()));

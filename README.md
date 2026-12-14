@@ -10,7 +10,7 @@
 [![Expo](https://img.shields.io/badge/Expo-SDK%2058-000020?logo=expo&logoColor=white)](https://expo.dev)
 [![React Native](https://img.shields.io/badge/React%20Native-0.88-61DAFB?logo=react&logoColor=black)](https://reactnative.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Tests](https://img.shields.io/badge/tests-44%20passing-2E6B45?logo=vitest&logoColor=white)](#pruebas)
+[![Tests](https://img.shields.io/badge/tests-54%20passing-2E6B45?logo=vitest&logoColor=white)](#pruebas)
 
 </div>
 
@@ -30,24 +30,47 @@ toma de medicación ni perder el hilo de cuándo toca la próxima vacuna.
 
 ## Capturas
 
-> Las capturas se agregan desde el móvil en `docs/screenshots/`. Mientras tanto,
-> esta es la estructura sugerida:
->
-> `01-hoy.png` · `02-mascotas.png` · `03-detalle.png` · `04-medicacion.png` · `05-ajustes.png`
-
-<!--
-Cuando tengas las capturas, reemplaza el bloque de arriba por algo así:
+<!-- Reemplaza este bloque cuando tengas las capturas reales. -->
 
 | Hoy | Mascotas | Detalle |
 |:---:|:---:|:---:|
-| ![Hoy](docs/screenshots/01-hoy.png) | ![Mascotas](docs/screenshots/02-mascotas.png) | ![Detalle](docs/screenshots/03-detalle.png) |
--->
+| _pendiente_ | _pendiente_ | _pendiente_ |
+
+<details>
+<summary>Cómo agregar las capturas (desde GitHub o local)</summary>
+
+1. Toma capturas en el móvil (recomendado: modo claro, mismo dispositivo).
+2. Nómbralas así dentro de `docs/screenshots/`:
+   - `01-hoy.png`
+   - `02-mascotas.png`
+   - `03-detalle.png`
+   - `04-medicacion.png`
+   - `05-ajustes.png`
+3. Súbelas a GitHub:
+   - **Web:** entra a `docs/screenshots/` en el repo → **Add file → Upload files** → commit.
+   - **Local:** copia los archivos a `docs/screenshots/` y luego:
+     ```bash
+     git add docs/screenshots/*.png
+     git commit -m "docs: agregar capturas de la app"
+     git push
+     ```
+4. Edita este README y reemplaza la tabla por:
+
+   | Hoy | Mascotas | Detalle |
+   |:---:|:---:|:---:|
+   | ![Hoy](docs/screenshots/01-hoy.png) | ![Mascotas](docs/screenshots/02-mascotas.png) | ![Detalle](docs/screenshots/03-detalle.png) |
+
+   | Medicación | Ajustes |
+   |:---:|:---:|
+   | ![Medicación](docs/screenshots/04-medicacion.png) | ![Ajustes](docs/screenshots/05-ajustes.png) |
+
+</details>
 
 ## Funciones
 
 | | |
 |---|---|
-| 🐶 **Mascotas** | Alta, edición y borrado con foto, especie, raza, sexo y fecha de nacimiento. |
+| 🐶 **Mascotas** | Alta, edición y borrado con foto. Al borrar, se eliminan también sus eventos, medicación, pesos y foto. |
 | 📅 **Agenda** | Vencidos, hoy y próximos 7 días. Eventos con recurrencia automática. |
 | 💊 **Medicación pautada** | Pautas con 1–3 horas fijas al día, pausa sin borrar y avisos locales. |
 | ⚖️ **Peso** | Historial y gráfica por mascota. |
@@ -69,7 +92,7 @@ Cuando tengas las capturas, reemplaza el bloque de arriba por algo así:
 - **expo-sqlite** con migraciones versionadas (`PRAGMA user_version`)
 - **expo-notifications** para medicación, resumen diario y aviso de prueba
 - **date-fns** para fechas en español
-- **Vitest** para la lógica pura (44 tests)
+- **Vitest** para la lógica pura (54 tests)
 
 ## Arquitectura
 
@@ -143,6 +166,7 @@ fotos.** Se rechazan archivos con formato desconocido o de un esquema más nuevo
 
 ## Limitaciones y próximos pasos
 
+- Objetivo actual: Android (iOS compatible a nivel de código; web no soportada).
 - Notificaciones en algunos fabricantes con ahorro de energía agresivo.
 - Copia de seguridad sin fotos (solo datos).
 - Sin sincronización entre dispositivos.

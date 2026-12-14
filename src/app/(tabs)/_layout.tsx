@@ -25,7 +25,11 @@ export default function TabsLayout() {
           title: 'Hoy',
           tabBarIcon: ({ color, size }) => <Ionicons name="today" size={size} color={String(color)} />,
           headerRight: () => (
-            <Pressable onPress={() => router.push('/evento/nueva')} style={{ paddingHorizontal: 12 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Añadir evento"
+              onPress={() => router.push('/evento/nueva')}
+              style={{ paddingHorizontal: 12 }}>
               <Ionicons name="add-circle" size={28} color={colors.primary} />
             </Pressable>
           ),
@@ -37,7 +41,11 @@ export default function TabsLayout() {
           title: 'Mascotas',
           tabBarIcon: ({ color, size }) => <Ionicons name="paw" size={size} color={String(color)} />,
           headerRight: () => (
-            <Pressable onPress={() => router.push('/mascota/nueva')} style={{ paddingHorizontal: 12 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Añadir mascota"
+              onPress={() => router.push('/mascota/nueva')}
+              style={{ paddingHorizontal: 12 }}>
               <Ionicons name="add-circle" size={28} color={colors.primary} />
             </Pressable>
           ),

@@ -1,6 +1,7 @@
 import * as Crypto from 'expo-crypto';
 
 import { db } from './client';
+import { assertDay, assertKg, assertNonEmptyText } from './validation';
 import type { Weight, WeightInput } from '@/types';
 
 /**
@@ -29,6 +30,15 @@ function toWeight(row: WeightRow): Weight {
   };
 }
 
+function normalizeWeightInput(input: WeightInput) {
+  return {
+    petId: assertNonEmptyText(input.petId, 'La mascota'),
+    measuredAt: assertDay(input.measuredAt, 'La fecha de la medición'),
+    kg: assertKg(input.kg),
+    note: input.note?.trim() || null,
+  };
+}
+
 /** Mediciones de una mascota, de la más reciente a la más antigua. */
 export function listWeightsForPet(petId: string): Weight[] {
   return db
@@ -47,25 +57,27 @@ export function getWeight(id: string): Weight | null {
 }
 
 export function createWeight(input: WeightInput): Weight {
+  const data = normalizeWeightInput(input);
   const id = Crypto.randomUUID();
   db.runSync(
     `INSERT INTO weights (id, pet_id, measured_at, kg, note) VALUES (?, ?, ?, ?, ?)`,
     id,
-    input.petId,
-    input.measuredAt,
-    input.kg,
-    input.note,
+    data.petId,
+    data.measuredAt,
+    data.kg,
+    data.note,
   );
   return getWeight(id)!;
 }
 
 export function updateWeight(id: string, input: WeightInput): Weight | null {
+  const data = normalizeWeightInput(input);
   const updated = db.runSync(
     `UPDATE weights SET pet_id = ?, measured_at = ?, kg = ?, note = ? WHERE id = ?`,
-    input.petId,
-    input.measuredAt,
-    input.kg,
-    input.note,
+    data.petId,
+    data.measuredAt,
+    data.kg,
+    data.note,
     id,
   );
   return updated.changes > 0 ? getWeight(id) : null;
